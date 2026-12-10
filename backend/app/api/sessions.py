@@ -1,20 +1,39 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session as DBSession
 
 from app.auth import require_api_key
 from app.database import get_db
+from app.ingestion.trace_import import TraceImportError
 from app.schemas.messages import MessageCreate, MessageRead
 from app.schemas.sessions import AgentSessionCreate, AgentSessionRead
 from app.schemas.timeline import MessageTimelineEntry, SessionTimelineResponse
 from app.schemas.tool_calls import ToolCallCreate, ToolCallRead
 from app.schemas.tool_results import ToolResultCreate, ToolResultRead
-from app.services import ingestion
+from app.schemas.trace_import import TraceImportRequest, TraceImportResponse
+from app.services import ingestion, trace_import
 
 router = APIRouter(
     prefix="/sessions", tags=["sessions"], dependencies=[Depends(require_api_key)]
 )
+
+
+@router.post("/import", response_model=TraceImportResponse, status_code=201)
+def import_session_trace(
+    payload: TraceImportRequest, db: DBSession = Depends(get_db)
+) -> TraceImportResponse:
+    try:
+        session, message_count = trace_import.import_trace(db, payload)
+    except TraceImportError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return TraceImportResponse(
+        session=AgentSessionRead.model_validate(session),
+        message_count=message_count,
+        format=payload.format,
+    )
 
 
 @router.post("", response_model=AgentSessionRead, status_code=201)

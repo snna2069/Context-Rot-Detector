@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Phase 3: trace import vertical slice
+
+- Add atomic backend imports for normalized JSONL and OpenAI message-array
+  traces, with strict size/shape validation and duplicate-ID checks.
+- Add keyboard-accessible file selection and drag-and-drop on the Sessions
+  page, with success links and visible failure messages.
+- Reject unsupported tool-call records rather than discarding their data.
+- Document accepted import shapes and unsupported formats.
+- Validation: backend 242 passed / 6 PostgreSQL-only skips; frontend 35 tests,
+  ESLint, TypeScript, and production build passed. Compose import/readback
+  smoke test created and then removed its temporary session.
+
 ### CI container smoke test
 
 - Disable Next.js telemetry in the production image.

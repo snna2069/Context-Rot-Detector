@@ -107,6 +107,12 @@ button triggers a new `AnalysisRun` against the backend for that session.
 Seeded development sessions and their aggregate figures are explicitly marked
 `SAMPLE DATA`; they are not production measurements.
 
+The Sessions page also supports drag-and-drop or browse-to-import for
+normalized JSONL traces and OpenAI message-array JSON. Imports are atomic and
+reject tool-call records until their call/result relationships can be
+preserved. See [`docs/trace-import.md`](./docs/trace-import.md) for accepted
+shapes and current limitations.
+
 ## Database migrations
 
 The Phase 2 domain migration creates the session, message,
@@ -277,8 +283,8 @@ not available yet:
   voting, empirically calibrated confidence/ECE, and an independently
   annotated public benchmark. Current provider output uses JSON-object mode;
   thresholds are not calibrated against real-world data.
-- **Ingestion and developer tools:** OTLP/GenAI and provider/framework
-  adapters, drag-and-drop import, Python/TypeScript SDKs, and the `crd` CLI.
+- **Ingestion and developer tools:** OTLP/GenAI and most provider/framework
+  adapters, tool-call import, Python/TypeScript SDKs, and the `crd` CLI.
 - **Live operations:** streaming analysis, live rot-score updates, webhook/
   Slack/email alerts, a GitHub CI gate, background jobs/retries/dead letters,
   and production dashboards/metrics.

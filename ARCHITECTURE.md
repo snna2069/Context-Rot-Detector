@@ -914,3 +914,16 @@ threshold equals its advertised context window. The app still lacks model
 metadata for most sessions, so context-pressure checks abstain when no limit
 is available. The full detector behavior and omissions are listed in
 [`docs/detector-catalog.md`](./docs/detector-catalog.md).
+
+## 13. Phase 3 ingestion slice (2026-12-10)
+
+The first Phase 3 vertical slice adds atomic import for normalized JSONL
+messages and OpenAI message-array JSON, with a browser drag-and-drop/browse
+control. Message fields are validated through the same schema as normal
+ingestion. Unsupported tool-call records are rejected rather than silently
+discarded. Import limits, schemas, and examples are documented in
+[`docs/trace-import.md`](./docs/trace-import.md).
+
+This is not completion of Phase 3: OTLP/GenAI, Anthropic, framework/export,
+MCP, SDK, CLI, real-time, alerts, remediation, privacy, team, and reporting
+features remain unimplemented.

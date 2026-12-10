@@ -6,6 +6,7 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ActivityIcon, ChevronRightIcon, ListIcon, ShieldIcon } from "@/components/icons";
 import { formatDuration, formatScorePercent } from "@/lib/format";
+import { TraceImportPanel } from "@/components/TraceImportPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export default async function SessionsListPage() {
           </p>
         </div>
       </div>
+
+      <TraceImportPanel />
 
       {sampleDataPresent ? (
         <p
