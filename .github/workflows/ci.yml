@@ -84,3 +84,14 @@ jobs:
         run: docker build -f backend/Dockerfile -t context-rot-detector-backend backend
       - name: Build frontend image
         run: docker build -f frontend/Dockerfile -t context-rot-detector-frontend frontend
+      - name: Smoke test frontend image
+        run: |
+          docker run --detach --name crd-ci-frontend -p 3100:3000 context-rot-detector-frontend
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent --show-error http://localhost:3100/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs crd-ci-frontend
+          exit 1

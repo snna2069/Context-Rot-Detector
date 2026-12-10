@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CI container smoke test
+
+- Disable Next.js telemetry in the production image.
+- Add an HTTP smoke test for the built frontend container in the containers
+  CI job so a successful image build cannot hide an application startup failure.
+
 ### Phase 2: detection coverage
 
 - Add an explicit plugin registry with declared required inputs, cost,
