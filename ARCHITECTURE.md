@@ -897,3 +897,20 @@ independent LLM verifier, self-consistency voting, or real-world confidence
 calibration, and no browser E2E/accessibility/performance audit. These are
 explicitly called out in the root README and must not be presented as shipped
 capabilities.
+
+## 12. Phase 2 detection coverage (2026-12-10)
+
+The deterministic detector set is now backed by an explicit registry with
+required inputs, cost, determinism, detection types, descriptions, and known
+failure modes. Registered detectors include context-pressure, canary needle
+recall, compaction loss, prompt-injection/tool-poisoning, goal/persona/format
+drift, RAG identifier-faithfulness, and cross-session conflict coverage.
+Missing inputs are recorded as `UNMEASURED`; they do not count as detector
+failures or clean measurements.
+
+The model-context registry contains sources and review dates for supported
+model limits, but it does not claim that a model's effective degradation
+threshold equals its advertised context window. The app still lacks model
+metadata for most sessions, so context-pressure checks abstain when no limit
+is available. The full detector behavior and omissions are listed in
+[`docs/detector-catalog.md`](./docs/detector-catalog.md).

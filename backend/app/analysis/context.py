@@ -52,6 +52,32 @@ class SessionContext:
 
     session_id: str
     messages: list[MessageView] = field(default_factory=list)
+    model_name: str | None = None
+    context_window_limit: int | None = None
+    compaction_pairs: tuple[tuple[str, str], ...] = ()
+    retrieved_chunks: tuple[str, ...] = ()
+    cross_session_facts: tuple[tuple[str, str], ...] = ()
+
+    def has_required_input(self, input_name: str) -> bool:
+        if input_name == "messages":
+            return bool(self.messages)
+        if input_name == "tool_results":
+            return any(
+                tool_call.result is not None
+                for message in self.messages
+                for tool_call in message.tool_calls
+            )
+        if input_name == "model_context_limit":
+            return self.context_window_limit is not None
+        if input_name == "compaction_pairs":
+            return bool(self.compaction_pairs)
+        if input_name == "retrieval_chunks":
+            return bool(self.retrieved_chunks)
+        if input_name == "cross_session_facts":
+            return bool(self.cross_session_facts)
+        if input_name == "canary_facts":
+            return any("canary" in message.content.lower() for message in self.messages)
+        return False
 
     def messages_by_role(self, role: MessageRole) -> list[MessageView]:
         return [m for m in self.messages if m.role == role]
@@ -65,6 +91,7 @@ def build_session_context(
     messages: list[Any],
     tool_calls: list[Any],
     tool_results: list[Any],
+    session_metadata: dict[str, Any] | None = None,
 ) -> SessionContext:
     """Build a `SessionContext` from ORM rows (or any duck-typed equivalent).
 
@@ -113,4 +140,52 @@ def build_session_context(
         )
         for m in sorted(messages, key=lambda m: m.sequence_number)
     ]
-    return SessionContext(session_id=session_id, messages=message_views)
+    metadata = session_metadata or {}
+    model_name = metadata.get("model_name")
+    if not isinstance(model_name, str):
+        model_name = None
+
+    context_limit = metadata.get("context_window_limit")
+    if isinstance(context_limit, int) and context_limit > 0:
+        resolved_limit: int | None = context_limit
+    else:
+        from app.analysis.model_registry import resolve_context_limit
+
+        resolved_limit = resolve_context_limit(model_name)
+
+    compaction_pairs_value = metadata.get("compaction_pairs")
+    compaction_pairs = (
+        tuple(
+            (pair[0], pair[1])
+            for pair in compaction_pairs_value
+            if isinstance(pair, (list, tuple)) and len(pair) == 2
+        )
+        if isinstance(compaction_pairs_value, list)
+        else ()
+    )
+    retrieved_chunks_value = metadata.get("retrieved_chunks")
+    retrieved_chunks = (
+        tuple(str(chunk) for chunk in retrieved_chunks_value)
+        if isinstance(retrieved_chunks_value, list)
+        else ()
+    )
+    cross_session_value = metadata.get("cross_session_facts")
+    cross_session_facts = (
+        tuple(
+            (pair[0], pair[1])
+            for pair in cross_session_value
+            if isinstance(pair, (list, tuple)) and len(pair) == 2
+        )
+        if isinstance(cross_session_value, list)
+        else ()
+    )
+
+    return SessionContext(
+        session_id=session_id,
+        messages=message_views,
+        model_name=model_name,
+        context_window_limit=resolved_limit,
+        compaction_pairs=compaction_pairs,
+        retrieved_chunks=retrieved_chunks,
+        cross_session_facts=cross_session_facts,
+    )

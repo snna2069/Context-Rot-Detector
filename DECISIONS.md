@@ -63,6 +63,13 @@ also require Node 24.15 or newer. The frontend requirement, CI runtime, and
 Docker image are therefore aligned at Node 24 rather than keeping a runtime
 minimum that emitted unsupported-engine warnings.
 
+### Phase 2 abstention
+
+Missing required detector inputs are abstentions, not detector failures.
+Engine outcomes carry an explicit insufficient-evidence flag so such states
+remain `UNMEASURED`, are not counted as crashes, and cannot change a run to
+partial or failed merely because an optional input was absent.
+
 ### Validation scope
 
 The product roadmap is larger than Phase 1. `AUDIT.md` and the README

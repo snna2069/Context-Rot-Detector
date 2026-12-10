@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Phase 2: detection coverage
+
+- Add an explicit plugin registry with declared required inputs, cost,
+  determinism, detection types, descriptions, and known failure modes.
+- Add deterministic coverage for canary needle recall, context pressure,
+  compaction loss, prompt injection/tool poisoning, goal/persona/format drift,
+  RAG identifier faithfulness, and cross-session memory conflicts.
+- Distinguish insufficient evidence (`UNMEASURED`) from real detector exceptions.
+- Add a dated model-context-limit registry and a Phase 2 detector catalog.
+
 ### Phase 1: audit and safeguards
 
 - Verify every persisted detector finding against an exact stored message,

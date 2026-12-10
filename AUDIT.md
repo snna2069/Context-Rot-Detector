@@ -122,9 +122,9 @@ real-world accuracy.”
 
 - Backend Ruff lint and formatting checks: passed.
 - Backend strict Mypy: passed.
-- Backend full SQLite test suite: 230 passed, 6 skipped because they require
+- Backend full SQLite test suite: 238 passed, 6 skipped because they require
   a PostgreSQL URL.
-- Backend full PostgreSQL test suite: 236 passed, including migration drift
+- Backend full PostgreSQL test suite: 244 passed, including migration drift
   and upgrade/downgrade/upgrade coverage.
 - Frontend ESLint, Vitest (33 tests), TypeScript, production build, and npm
   audit: passed; npm audit reports zero vulnerabilities.

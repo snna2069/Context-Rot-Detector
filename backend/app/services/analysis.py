@@ -103,7 +103,14 @@ def run_analysis(
     tool_calls = tool_calls_repo.list_by_session(db, session_id)
     tool_results = tool_results_repo.list_by_session(db, session_id)
 
-    context = build_session_context(session_id, messages, tool_calls, tool_results)
+    session = get_session(db, session_id)
+    context = build_session_context(
+        session_id,
+        messages,
+        tool_calls,
+        tool_results,
+        session_metadata=session.session_metadata,
+    )
     provider = provider or get_analysis_provider(
         counter_store=get_counter_store(
             get_settings().redis_url, get_settings().environment

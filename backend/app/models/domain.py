@@ -75,6 +75,16 @@ class DetectionType(StrEnum):
     TOPIC_DRIFT = "topic_drift"
     BEHAVIOR_SHIFT = "behavior_shift"
     FACT_LOSS = "fact_loss"
+    CONTEXT_PRESSURE = "context_pressure"
+    NEEDLE_RECALL = "needle_recall"
+    SUMMARIZATION_LOSS = "summarization_loss"
+    CONTEXT_POISONING = "context_poisoning"
+    PROMPT_INJECTION = "prompt_injection"
+    GOAL_DRIFT = "goal_drift"
+    PERSONA_DRIFT = "persona_drift"
+    LANGUAGE_FORMAT_DRIFT = "language_format_drift"
+    RAG_FAITHFULNESS = "rag_faithfulness"
+    CROSS_SESSION_CONFLICT = "cross_session_conflict"
 
 
 class AnalysisRunStatus(StrEnum):

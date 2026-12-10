@@ -38,7 +38,8 @@ Phases 0-7 are implemented and validated:
 
 See `ARCHITECTURE.md` for the current audit, data model, and architectural
 decisions. `AUDIT.md` tracks verified gaps and completed Phase 1 work;
-`DECISIONS.md` records compatibility and deployment choices.
+`DECISIONS.md` records compatibility and deployment choices. Phase 2 detector
+coverage and known misses are documented in [`docs/detector-catalog.md`](./docs/detector-catalog.md).
 
 ## Repository layout
 
@@ -268,10 +269,10 @@ The current application is an evidence-backed analysis prototype, not the
 complete product described by the roadmap. The following capabilities are
 not available yet:
 
-- **Detection coverage:** context-window pressure/model registry, lost-in-
-  the-middle probes, compaction-loss analysis, prompt-injection detection,
-  language/format/persona drift, cross-session memory conflicts, and
-  broader numeric/temporal/entity contradiction coverage.
+- **Detection coverage:** richer numeric/temporal/entity contradiction
+  resolution, position-by-position needle recall studies, compaction diffing
+  beyond numbers/entities, semantic RAG/retrieval adjudication, and
+  cross-session memory integration with real memory stores.
 - **Analysis assurance:** a second independent LLM verifier, self-consistency
   voting, empirically calibrated confidence/ECE, and an independently
   annotated public benchmark. Current provider output uses JSON-object mode;

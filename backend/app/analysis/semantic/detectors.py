@@ -28,6 +28,7 @@ import json
 
 from app.analysis.base import Detector
 from app.analysis.context import SessionContext
+from app.analysis.registry import DetectorCost, DetectorManifest
 from app.analysis.semantic.hallucination import assess_hallucination_risk
 from app.analysis.signals import Evidence, Signal
 from app.models import DetectionSeverity, DetectionType, MessageRole
@@ -393,9 +394,47 @@ def semantic_detectors(provider: AnalysisProvider) -> list[Detector]:
     returns confidence 0.0, which is below `MIN_EMIT_CONFIDENCE` for every
     detector above, so nothing is ever emitted.
     """
-    return [
+    detectors: list[Detector] = [
         SemanticContradictionDetector(provider),
         SemanticInstructionDriftDetector(provider),
         SemanticRelevanceDetector(provider),
         ClaimSupportDetector(provider),
     ]
+    semantic_specs = {
+        "semantic_contradiction": (
+            frozenset({DetectionType.CONTRADICTION}),
+            "Uses bounded lookback to detect meaning-level contradictions.",
+        ),
+        "semantic_instruction_drift": (
+            frozenset({DetectionType.INSTRUCTION_DRIFT}),
+            "Uses a bounded window to assess instruction adherence.",
+        ),
+        "semantic_relevance": (
+            frozenset({DetectionType.TOPIC_DRIFT}),
+            "Uses the provider to assess user/reply topical relevance.",
+        ),
+        "claim_support": (
+            frozenset({DetectionType.UNSUPPORTED_CLAIM}),
+            "Uses nearby tool evidence to assess claim support.",
+        ),
+    }
+    for detector in detectors:
+        types, description = semantic_specs[detector.name]
+        setattr(
+            detector,
+            "manifest",
+            DetectorManifest(
+                name=detector.name,
+                description=description,
+                required_inputs=("messages",),
+                cost=DetectorCost.MEDIUM,
+                deterministic=False,
+                known_failure_modes=(
+                    "Provider unavailable",
+                    "Schema/response parse failure",
+                    "Self-consistency and calibrated ECE not yet implemented",
+                ),
+                detection_types=types,
+            ),
+        )
+    return detectors

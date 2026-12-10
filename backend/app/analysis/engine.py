@@ -40,6 +40,7 @@ class DetectorOutcome:
     detection_types: frozenset[DetectionType]
     ok: bool
     error: str | None = None
+    insufficient_evidence: bool = False
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ class AnalysisResult:
 
     @property
     def failed_outcomes(self) -> list[DetectorOutcome]:
-        return [o for o in self.outcomes if not o.ok]
+        return [o for o in self.outcomes if not o.ok and not o.insufficient_evidence]
 
     @property
     def unassessed_types(self) -> frozenset[DetectionType]:
@@ -88,6 +89,31 @@ class AnalysisEngine:
                     )
                 )
                 continue
+            manifest = getattr(detector, "manifest", None)
+            if manifest is None:
+                from app.analysis.detectors import detector_registry
+
+                manifest = detector_registry().manifest_for(name)
+            if manifest is not None:
+                missing_inputs = [
+                    input_name
+                    for input_name in manifest.required_inputs
+                    if not context.has_required_input(input_name)
+                ]
+                if missing_inputs:
+                    outcomes.append(
+                        DetectorOutcome(
+                            detector_name=name,
+                            detection_types=types,
+                            ok=False,
+                            insufficient_evidence=True,
+                            error=(
+                                "Insufficient evidence: missing required input(s): "
+                                + ", ".join(missing_inputs)
+                            ),
+                        )
+                    )
+                    continue
             try:
                 signals.extend(detector.detect(context))
             except Exception as exc:
