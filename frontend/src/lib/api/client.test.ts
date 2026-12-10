@@ -132,6 +132,10 @@ describe("response validators", () => {
     input_sequence_end: 3,
     error_message: "1 detector failed",
     failed_detectors: [{ detector: "claim_support", error: "timeout" }],
+    detector_outcomes: [
+      { detector: "contradiction", state: "DETECTED", error: null },
+      { detector: "claim_support", state: "UNMEASURED", error: "timeout" },
+    ],
     created_at: "2026-01-01T00:00:00Z",
     completed_at: "2026-01-01T00:00:01Z",
   };
@@ -151,6 +155,20 @@ describe("response validators", () => {
     delete withoutField.failed_detectors;
 
     expect(parseAnalysisRun(withoutField).failed_detectors).toEqual([]);
+  });
+
+  it("defaults missing detector outcomes and rejects unknown states", () => {
+    const withoutField = { ...validRun } as Partial<typeof validRun>;
+    delete withoutField.detector_outcomes;
+    expect(parseAnalysisRun(withoutField).detector_outcomes).toEqual([]);
+    expect(() =>
+      parseAnalysisRun({
+        ...validRun,
+        detector_outcomes: [
+          { detector: "contradiction", state: "HEALTHY", error: null },
+        ],
+      }),
+    ).toThrow(/known detector outcome state/);
   });
 
   it("preserves null dimension scores as null, not zero", () => {

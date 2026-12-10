@@ -12,6 +12,7 @@ from app.models import (
     DetectionEvent,
     DetectionEvidence,
     DetectionSeverity,
+    DetectionState,
     DetectionType,
     FactStatus,
     ImportantFact,
@@ -97,6 +98,13 @@ def seed_development_data(db: Session) -> AgentSession:
         status=AnalysisRunStatus.COMPLETED,
         input_sequence_start=1,
         input_sequence_end=3,
+        detector_outcomes=[
+            {
+                "detector": "tool_result_neglect",
+                "state": DetectionState.DETECTED.value,
+                "error": None,
+            }
+        ],
         created_at=started_at + timedelta(minutes=5),
         completed_at=started_at + timedelta(minutes=5),
     )
@@ -112,6 +120,7 @@ def seed_development_data(db: Session) -> AgentSession:
             confidence=0.86,
             explanation="The deployment result reports a pending migration blocker.",
             timestamp=started_at + timedelta(minutes=6),
+            evidence_verified=True,
             related_messages=[assistant_message],
             evidence=[
                 DetectionEvidence(

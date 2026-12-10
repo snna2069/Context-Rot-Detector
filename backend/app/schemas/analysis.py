@@ -17,6 +17,7 @@ from app.models import (
     AnalysisRunStatus,
     DetectionEvent,
     DetectionSeverity,
+    DetectionState,
     DetectionType,
 )
 
@@ -92,6 +93,12 @@ class ContextHealthScoreRead(BaseModel):
     measured_at: datetime
 
 
+class DetectorOutcomeRead(BaseModel):
+    detector: str
+    state: DetectionState
+    error: str | None = None
+
+
 class AnalysisRunRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -107,6 +114,7 @@ class AnalysisRunRead(BaseModel):
     input_sequence_end: int | None
     error_message: str | None
     failed_detectors: list[dict[str, Any]] = []
+    detector_outcomes: list[DetectorOutcomeRead] = []
     created_at: datetime
     completed_at: datetime | None
 

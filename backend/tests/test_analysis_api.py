@@ -34,12 +34,20 @@ def test_analyze_session_persists_and_returns_detected_contradiction(
     body = response.json()
 
     assert body["analysis_run"]["session_id"] == session_id
-    assert body["analysis_run"]["status"] == "completed"
+    assert body["analysis_run"]["status"] == "partial"
     assert body["analysis_run"]["prompt_version"] == "semantic-prompts-v2"
     assert body["analysis_run"]["provider_name"] == "unavailable"
     assert body["analysis_run"]["model_name"] == "none"
     assert body["analysis_run"]["llm_call_count"] == 0
+    states = {
+        outcome["detector"]: outcome["state"]
+        for outcome in body["analysis_run"]["detector_outcomes"]
+    }
+    assert states["contradiction"] == "DETECTED"
+    assert "UNMEASURED" in states.values()
+    assert "NOT_DETECTED" in states.values()
     assert body["health_score"] is not None
+    assert body["health_score"]["consistency_score"] < 1.0
     assert 0.0 <= body["health_score"]["overall_score"] <= 1.0
 
     contradiction_events = [
@@ -72,7 +80,7 @@ def test_analyze_session_persists_and_returns_detected_contradiction(
     assert len(scores_response.json()) == 1
 
 
-def test_analyze_session_with_no_signals_reports_perfect_health(
+def test_analyze_session_with_no_signals_keeps_unmeasured_dimensions_null(
     client: TestClient,
 ) -> None:
     session_id = _create_session(client)
@@ -84,7 +92,24 @@ def test_analyze_session_with_no_signals_reports_perfect_health(
     body = response.json()
 
     assert body["detection_events"] == []
+    assert body["analysis_run"]["status"] == "partial"
     assert body["health_score"]["overall_score"] == 1.0
+    assert body["health_score"]["hallucination_risk_score"] is None
+
+
+def test_analyze_empty_session_is_unmeasured(client: TestClient) -> None:
+    session_id = _create_session(client)
+
+    response = client.post(f"/sessions/{session_id}/analyze")
+    assert response.status_code == 201
+    body = response.json()
+
+    assert body["analysis_run"]["status"] == "failed"
+    assert body["health_score"] is None
+    assert body["analysis_run"]["detector_outcomes"]
+    assert {
+        outcome["state"] for outcome in body["analysis_run"]["detector_outcomes"]
+    } == {"UNMEASURED"}
 
 
 def test_analyze_unknown_session_returns_404(client: TestClient) -> None:

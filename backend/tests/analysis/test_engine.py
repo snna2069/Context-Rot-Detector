@@ -34,6 +34,18 @@ def test_engine_returns_perfect_health_for_uneventful_session() -> None:
     assert result.health_score.overall_score == 1.0
 
 
+def test_engine_marks_empty_context_unmeasured() -> None:
+    result = AnalysisEngine().run(SessionContext(session_id="empty"))
+
+    assert result.health_score.overall_score is None
+    assert result.outcomes
+    assert all(not outcome.ok for outcome in result.outcomes)
+    assert all(
+        outcome.error == "No messages were available to analyze."
+        for outcome in result.outcomes
+    )
+
+
 class _ExplodingDetector:
     name = "exploding"
 

@@ -32,6 +32,14 @@ export type AnalysisRunStatus =
   | "partial"
   | "failed";
 
+export type DetectorOutcomeState = "DETECTED" | "NOT_DETECTED" | "UNMEASURED";
+
+export interface DetectorOutcome {
+  detector: string;
+  state: DetectorOutcomeState;
+  error: string | null;
+}
+
 /**
  * The six evidence-based classifications from the Phase 5 semantic layer
  * (see `app.services.llm.types.EvidenceClassification`). Only the last
@@ -166,6 +174,7 @@ export interface AnalysisRun {
    * evidence that the condition is absent.
    */
   failed_detectors: FailedDetector[];
+  detector_outcomes: DetectorOutcome[];
   created_at: string;
   completed_at: string | null;
 }

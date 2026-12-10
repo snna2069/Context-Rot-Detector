@@ -45,7 +45,9 @@ def analyze_session(
     return AnalysisRunResult(
         analysis_run=AnalysisRunRead.model_validate(run),
         detection_events=[
-            DetectionEventRead.from_orm_event(event) for event in run.detection_events
+            DetectionEventRead.from_orm_event(event)
+            for event in run.detection_events
+            if event.evidence_verified
         ],
         health_score=(
             ContextHealthScoreRead.model_validate(health_score)

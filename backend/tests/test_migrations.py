@@ -27,9 +27,11 @@ Run the PostgreSQL layer with, for example:
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -189,3 +191,104 @@ def test_failed_detectors_column_exists_after_migration(postgres_engine) -> None
 
     columns = {c["name"] for c in inspect(postgres_engine).get_columns("analysis_runs")}
     assert "failed_detectors" in columns
+    assert "detector_outcomes" in columns
+
+
+@postgres_required
+def test_legacy_analysis_runs_migrate_as_unmeasured(postgres_engine) -> None:
+    config = _alembic_config(TEST_DATABASE_URL)
+    command.upgrade(config, "20261210_0007")
+    now = datetime.now(UTC)
+    sessions = sa.table(
+        "agent_sessions",
+        sa.column("id", sa.String()),
+        sa.column("name", sa.String()),
+        sa.column("status", sa.String()),
+        sa.column("started_at", sa.DateTime(timezone=True)),
+        sa.column("created_at", sa.DateTime(timezone=True)),
+        sa.column("updated_at", sa.DateTime(timezone=True)),
+        sa.column("session_metadata", sa.JSON()),
+    )
+    runs = sa.table(
+        "analysis_runs",
+        sa.column("id", sa.String()),
+        sa.column("session_id", sa.String()),
+        sa.column("analysis_version", sa.String()),
+        sa.column("prompt_version", sa.String()),
+        sa.column("llm_call_count", sa.Integer()),
+        sa.column("status", sa.String()),
+        sa.column("failed_detectors", sa.JSON()),
+        sa.column("created_at", sa.DateTime(timezone=True)),
+    )
+    detections = sa.table(
+        "detection_events",
+        sa.column("id", sa.String()),
+        sa.column("session_id", sa.String()),
+        sa.column("analysis_run_id", sa.String()),
+        sa.column("detection_type", sa.String()),
+        sa.column("severity", sa.String()),
+        sa.column("confidence", sa.Float()),
+        sa.column("explanation", sa.Text()),
+        sa.column("timestamp", sa.DateTime(timezone=True)),
+        sa.column("metadata", sa.JSON()),
+    )
+    with postgres_engine.begin() as connection:
+        connection.execute(
+            sa.insert(sessions).values(
+                id="legacy-session",
+                name="legacy",
+                status="completed",
+                started_at=now,
+                created_at=now,
+                updated_at=now,
+                session_metadata={},
+            )
+        )
+        connection.execute(
+            sa.insert(runs).values(
+                id="legacy-run",
+                session_id="legacy-session",
+                analysis_version="legacy",
+                prompt_version="legacy",
+                llm_call_count=0,
+                status="completed",
+                failed_detectors=[],
+                created_at=now,
+            )
+        )
+        connection.execute(
+            sa.insert(detections).values(
+                id="legacy-detection",
+                session_id="legacy-session",
+                analysis_run_id="legacy-run",
+                detection_type="contradiction",
+                severity="low",
+                confidence=0.5,
+                explanation="Legacy finding without verified evidence.",
+                timestamp=now,
+                metadata={},
+            )
+        )
+
+    command.upgrade(config, "head")
+
+    with postgres_engine.connect() as connection:
+        outcomes = connection.execute(
+            sa.text(
+                "SELECT detector_outcomes FROM analysis_runs WHERE id = 'legacy-run'"
+            )
+        ).scalar_one()
+        evidence_verified = connection.execute(
+            sa.text(
+                "SELECT evidence_verified FROM detection_events "
+                "WHERE id = 'legacy-detection'"
+            )
+        ).scalar_one()
+    assert outcomes == [
+        {
+            "detector": "legacy_analysis_run",
+            "state": "UNMEASURED",
+            "error": "Detector outcomes were not recorded by this version.",
+        }
+    ]
+    assert evidence_verified is False

@@ -865,6 +865,10 @@ normalization and whitespace folding. Findings with missing or invalid
 references are dropped, their detector is marked failed, and the affected
 health dimension is left unmeasured. Property-based tests and API-level
 regressions cover this boundary.
+Persisted findings also carry an `evidence_verified` marker. The migration
+defaults legacy findings to false, and unverified rows are excluded from
+detection responses, trend explanations, and dashboard counts rather than
+being treated as verified detections.
 
 Analysis rate limits and LLM call budgets now share an atomic counter-store
 interface. Redis is required outside development and is included in the local
@@ -878,6 +882,14 @@ detection-event, and health-score collections; analysis-run history remains
 limit-only and list responses do not include total/next-page metadata.
 Strict Mypy checking and pre-commit hooks were added. The full audit, check
 results, and outstanding risks are recorded in [`AUDIT.md`](./AUDIT.md).
+The seeded development detection includes a quoted tool-result excerpt, and
+the sessions dashboard labels seeded sessions and their aggregate figures as
+`SAMPLE DATA`.
+Every analysis run persists per-detector `DETECTED`, `NOT_DETECTED`, or
+`UNMEASURED` outcomes in the database and exposes them through the API. Empty
+sessions and unavailable semantic-analysis providers are `UNMEASURED`, not
+clean; migrated pre-outcome runs receive an explicit legacy `UNMEASURED`
+marker.
 
 Remaining implementation limits include synchronous full-session analysis,
 bounded semantic comparison windows, no structured-output JSON schema,

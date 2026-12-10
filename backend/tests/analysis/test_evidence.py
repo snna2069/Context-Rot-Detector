@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -10,6 +11,10 @@ from app.analysis.context import MessageView, SessionContext
 from app.analysis.evidence import verify_signal_evidence
 from app.analysis.signals import Evidence, Signal
 from app.models import DetectionSeverity, DetectionType, MessageRole
+
+
+def _normalize(value: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", value).split()).casefold()
 
 
 def _signal(excerpt: str | None) -> Signal:
@@ -49,10 +54,7 @@ def test_verified_findings_always_have_source_backed_quotes(
     assert verified is not None
     assert verified.evidence[0].message_id == "message-1"
     assert verified.evidence[0].excerpt is not None
-    assert (
-        " ".join(verified.evidence[0].excerpt.split()).casefold()
-        in " ".join(source.split()).casefold()
-    )
+    assert _normalize(verified.evidence[0].excerpt) in _normalize(source)
 
 
 @given(source=st.text(min_size=1), quote=st.text(min_size=1))
@@ -73,8 +75,8 @@ def test_findings_with_fabricated_quotes_are_rejected(source: str, quote: str) -
 
     verified = verify_signal_evidence(context, signal)
 
-    normalized_quote = " ".join(quote.split()).casefold()
-    normalized_source = " ".join(source.split()).casefold()
+    normalized_quote = _normalize(quote)
+    normalized_source = _normalize(source)
     if normalized_quote and normalized_quote in normalized_source:
         assert verified is not None
     else:

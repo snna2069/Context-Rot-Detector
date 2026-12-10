@@ -43,6 +43,7 @@ PROVIDER_NAME = "openai_compatible"
 
 
 class OpenAIAnalysisProvider:
+    available = True
     """Calls a single OpenAI-compatible `/chat/completions` endpoint.
 
     Every method sends one narrow, task-specific prompt (see

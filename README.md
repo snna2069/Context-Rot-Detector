@@ -13,6 +13,10 @@ the analysis run is recorded as `partial` or `failed`, the health
 dimensions that detector covered are reported as "not assessed" rather
 than scored, and the dashboard says so. An absent detection from a failed
 detector is not evidence that the condition is absent.
+Each analysis run also persists the explicit per-detector states
+`DETECTED`, `NOT_DETECTED`, or `UNMEASURED` across the database, API, and UI.
+Missing input and unavailable semantic providers are reported as
+`UNMEASURED`.
 
 Phases 0-7 are implemented and validated:
 
@@ -51,7 +55,7 @@ decisions. `AUDIT.md` tracks verified gaps and completed Phase 1 work;
 
 ## Prerequisites
 
-- Node.js 20 or newer
+- Node.js 24.15 or newer
 - Python 3.13 or newer
 - PostgreSQL 14 or newer
 
@@ -99,6 +103,8 @@ Once seeded, `http://localhost:3000` shows the sessions list. Open a session
 to see its timeline, then use the tab navigation to switch between context
 health, detection events, and hallucination analysis. The "Run analysis"
 button triggers a new `AnalysisRun` against the backend for that session.
+Seeded development sessions and their aggregate figures are explicitly marked
+`SAMPLE DATA`; they are not production measurements.
 
 ## Database migrations
 
@@ -123,6 +129,7 @@ Frontend:
 ```powershell
 Set-Location frontend
 npm run lint
+npx tsc --noEmit
 npm run build
 npm test
 ```
@@ -137,6 +144,7 @@ Backend:
 Set-Location backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m mypy --strict
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -251,6 +259,8 @@ accept bounded `limit` and `offset` query parameters. Retrying
 the original analysis run; keys are hashed before persistence. Error
 responses use stable `error` codes and `detail` fields. Request schemas
 include examples in the generated OpenAPI document at `/openapi.json`.
+Analysis-run responses include one explicit state per detector; an
+unmeasured detector is never represented as a clean result.
 
 ## Product backlog (not implemented)
 
@@ -284,6 +294,15 @@ not available yet:
 - **Production hardening:** formal OWASP review, dependency/container scans,
   CodeQL, SBOM, secrets scanning, measured load-test targets, backup/restore
   procedures, and query-plan validation on large production datasets.
+
+Additional limitations documented in the architecture include bounded
+semantic comparison windows, no live-provider test coverage, provider/model
+identity stored in event metadata rather than dedicated columns, shared
+health-score dimensions, simple trend analysis that can be sensitive to
+outliers, and fetching an event's details from the full session event list.
+Analysis-run history does not yet support offset pagination or total/next-page
+metadata. These limits are implementation constraints, not validated
+performance or accuracy claims.
 
 Additional detector and UI limitations are maintained in
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`AUDIT.md`](./AUDIT.md). Do not

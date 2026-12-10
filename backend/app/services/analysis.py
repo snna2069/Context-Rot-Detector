@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.analysis.context import build_session_context
 from app.analysis.detectors import default_detectors
-from app.analysis.engine import AnalysisEngine
+from app.analysis.engine import AnalysisEngine, DetectorOutcome
 from app.analysis.evidence import verify_signal_evidence
 from app.analysis.health import HealthScoreWeights, compute_health_score
 from app.analysis.health_explain import HealthChangeExplanation, explain_health_change
@@ -37,6 +37,8 @@ from app.models import (
     ContextHealthScore,
     DetectionEvent,
     DetectionEvidence,
+    DetectionState,
+    DetectionType,
     Message,
     utc_now,
 )
@@ -109,11 +111,33 @@ def run_analysis(
         budget_key=str(uuid4()),
     )
     weights = weights or HealthScoreWeights.from_settings(get_settings())
+    deterministic_detectors = default_detectors()
+    semantic_detector_list = semantic_detectors(provider)
     engine = AnalysisEngine(
-        detectors=[*default_detectors(), *semantic_detectors(provider)],
-        weights=weights,
+        detectors=[*deterministic_detectors, *semantic_detector_list], weights=weights
     )
     result = engine.run(context)
+    if not getattr(provider, "available", True):
+        semantic_detector_names = {detector.name for detector in semantic_detector_list}
+        outcomes = [
+            replace(
+                outcome,
+                ok=False,
+                error=(outcome.error or "No semantic-analysis provider is configured."),
+            )
+            if outcome.detector_name in semantic_detector_names
+            else outcome
+            for outcome in result.outcomes
+        ]
+        result = replace(
+            result,
+            outcomes=outcomes,
+            health_score=compute_health_score(
+                result.signals,
+                weights,
+                assessed_types=_assessed_detection_types(outcomes, result.signals),
+            ),
+        )
 
     verified_signals = []
     invalid_detector_names: set[str] = set()
@@ -136,18 +160,6 @@ def run_analysis(
             else outcome
             for outcome in result.outcomes
         ]
-        failed_types = {
-            detection_type
-            for outcome in outcomes
-            if not outcome.ok
-            for detection_type in outcome.detection_types
-        }
-        assessed_types = {
-            detection_type
-            for outcome in outcomes
-            if outcome.ok
-            for detection_type in outcome.detection_types
-        } - failed_types
         result = replace(
             result,
             signals=verified_signals,
@@ -155,7 +167,7 @@ def run_analysis(
             health_score=compute_health_score(
                 verified_signals,
                 weights,
-                assessed_types=frozenset(assessed_types),
+                assessed_types=_assessed_detection_types(outcomes, verified_signals),
             ),
         )
 
@@ -195,6 +207,23 @@ def run_analysis(
         error_message=error_message,
         failed_detectors=[
             {"detector": o.detector_name, "error": o.error} for o in failures
+        ],
+        detector_outcomes=[
+            {
+                "detector": outcome.detector_name,
+                "state": (
+                    DetectionState.DETECTED.value
+                    if any(
+                        signal.detector_name == outcome.detector_name
+                        for signal in result.signals
+                    )
+                    else DetectionState.NOT_DETECTED.value
+                    if outcome.ok
+                    else DetectionState.UNMEASURED.value
+                ),
+                "error": outcome.error,
+            }
+            for outcome in result.outcomes
         ],
         completed_at=utc_now(),
     )
@@ -245,6 +274,30 @@ def run_analysis(
     return run
 
 
+def _assessed_detection_types(
+    outcomes: list[DetectorOutcome], signals: list[Signal]
+) -> frozenset[DetectionType]:
+    successful = {
+        detection_type
+        for outcome in outcomes
+        if outcome.ok
+        for detection_type in outcome.detection_types
+    }
+    failed = {
+        detection_type
+        for outcome in outcomes
+        if not outcome.ok
+        for detection_type in outcome.detection_types
+    }
+    successful_names = {outcome.detector_name for outcome in outcomes if outcome.ok}
+    detected_by_successful = {
+        signal.detection_type
+        for signal in signals
+        if signal.detector_name in successful_names
+    }
+    return frozenset((successful - failed) | detected_by_successful)
+
+
 def _is_idempotency_key_conflict(error: IntegrityError) -> bool:
     diagnostic = getattr(error.orig, "diag", None)
     if getattr(diagnostic, "constraint_name", None) == (
@@ -273,6 +326,7 @@ def _persist_signal(
         explanation=signal.explanation,
         timestamp=utc_now(),
         event_metadata=dict(signal.metadata),
+        evidence_verified=True,
     )
     detection_event.related_messages = [
         messages_by_id[message_id]

@@ -26,7 +26,7 @@ from app.models import (
     MessageRole,
 )
 from app.services.llm.errors import LLMProviderError
-from tests.analysis.helpers import make_context
+from tests.analysis.helpers import make_context, make_message
 
 
 class _ExplodingDetector:
@@ -73,7 +73,7 @@ def test_failed_detector_dimension_is_unassessed_not_perfect() -> None:
     """The core of CRD-001: unassessed must not be reported as 1.0."""
     engine = AnalysisEngine(detectors=[_HealthyDetector(), _ExplodingDetector()])
 
-    result = engine.run(make_context([]))
+    result = engine.run(make_context([make_message(1, MessageRole.USER, "hello")]))
 
     assert result.health_score.hallucination_risk_score is None
     # The detector that did run is still reported normally.
@@ -83,10 +83,11 @@ def test_failed_detector_dimension_is_unassessed_not_perfect() -> None:
 
 def test_failed_detector_does_not_inflate_overall_score() -> None:
     """A failed detector must never raise the overall score."""
-    all_ok = AnalysisEngine(detectors=[_HealthyDetector()]).run(make_context([]))
+    context = make_context([make_message(1, MessageRole.USER, "hello")])
+    all_ok = AnalysisEngine(detectors=[_HealthyDetector()]).run(context)
     with_failure = AnalysisEngine(
         detectors=[_HealthyDetector(), _ExplodingDetector()]
-    ).run(make_context([]))
+    ).run(context)
 
     assert with_failure.health_score.overall_score is not None
     assert all_ok.health_score.overall_score is not None
@@ -96,7 +97,7 @@ def test_failed_detector_does_not_inflate_overall_score() -> None:
 def test_engine_records_outcome_for_every_detector() -> None:
     engine = AnalysisEngine(detectors=[_HealthyDetector(), _ExplodingDetector()])
 
-    result = engine.run(make_context([]))
+    result = engine.run(make_context([make_message(1, MessageRole.USER, "hello")]))
 
     assert len(result.outcomes) == 2
     failed = result.failed_outcomes
@@ -109,7 +110,7 @@ def test_all_detectors_failing_yields_no_overall_score() -> None:
     """Nothing was assessed, so there is no number to report."""
     engine = AnalysisEngine(detectors=[_ExplodingDetector()])
 
-    result = engine.run(make_context([]))
+    result = engine.run(make_context([make_message(1, MessageRole.USER, "hello")]))
 
     assert result.health_score.overall_score is None
 
@@ -211,15 +212,16 @@ def test_analyze_endpoint_reports_failed_when_every_detector_fails(
     assert body["health_score"] is None
 
 
-def test_successful_run_still_reports_completed(client: TestClient) -> None:
-    """The happy path must be unchanged by the failure handling."""
+def test_unavailable_semantic_provider_is_unmeasured(client: TestClient) -> None:
     session_id = _seed_session(client)
     response = client.post(f"/sessions/{session_id}/analyze")
 
     body = response.json()
-    assert body["analysis_run"]["status"] == AnalysisRunStatus.COMPLETED.value
-    assert body["analysis_run"]["failed_detectors"] == []
-    assert body["analysis_run"]["error_message"] is None
+    assert body["analysis_run"]["status"] == AnalysisRunStatus.PARTIAL.value
+    outcomes = body["analysis_run"]["detector_outcomes"]
+    assert any(outcome["state"] == "UNMEASURED" for outcome in outcomes)
+    assert any(outcome["state"] == "NOT_DETECTED" for outcome in outcomes)
+    assert body["analysis_run"]["failed_detectors"]
     assert body["health_score"] is not None
 
 

@@ -78,6 +78,16 @@ class AnalysisEngine:
         for detector in self.detectors:
             name = getattr(detector, "name", detector.__class__.__name__)
             types = frozenset(getattr(detector, "detection_types", frozenset()))
+            if not context.messages:
+                outcomes.append(
+                    DetectorOutcome(
+                        detector_name=name,
+                        detection_types=types,
+                        ok=False,
+                        error="No messages were available to analyze.",
+                    )
+                )
+                continue
             try:
                 signals.extend(detector.detect(context))
             except Exception as exc:

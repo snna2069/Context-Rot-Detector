@@ -17,6 +17,8 @@ import type {
   AnalysisRunStatus,
   AnalysisStatus,
   ContextHealthScore,
+  DetectorOutcome,
+  DetectorOutcomeState,
 } from "@/lib/api/types";
 
 function fail(what: string, value: unknown): never {
@@ -59,6 +61,35 @@ function expectRunStatus(value: unknown): AnalysisRunStatus {
   return value as AnalysisRunStatus;
 }
 
+const DETECTOR_OUTCOME_STATES: readonly DetectorOutcomeState[] = [
+  "DETECTED",
+  "NOT_DETECTED",
+  "UNMEASURED",
+];
+
+function parseDetectorOutcome(value: unknown): DetectorOutcome {
+  const outcome = expectObject(value, "a detector outcome object");
+  if (typeof outcome.detector !== "string") {
+    fail("detector to be a string", outcome.detector);
+  }
+  if (
+    typeof outcome.state !== "string" ||
+    !DETECTOR_OUTCOME_STATES.includes(outcome.state as DetectorOutcomeState)
+  ) {
+    throw new Error(
+      `expected a known detector outcome state, received ${JSON.stringify(outcome.state)}`,
+    );
+  }
+  if (outcome.error !== null && typeof outcome.error !== "string") {
+    fail("detector outcome error to be a string or null", outcome.error);
+  }
+  return {
+    detector: outcome.detector,
+    state: outcome.state as DetectorOutcomeState,
+    error: outcome.error,
+  };
+}
+
 /** Validates the fields the UI branches on, then trusts the rest. */
 export function parseAnalysisRun(value: unknown): AnalysisRun {
   const run = expectObject(value, "an analysis run object");
@@ -76,11 +107,16 @@ export function parseAnalysisRun(value: unknown): AnalysisRun {
     fail("llm_call_count to be a number", run.llm_call_count);
   }
   expectArray(run.failed_detectors ?? [], "failed_detectors to be an array");
+  const detectorOutcomes = expectArray(
+    run.detector_outcomes ?? [],
+    "detector_outcomes to be an array",
+  ).map(parseDetectorOutcome);
   return {
     ...(run as unknown as AnalysisRun),
     // Older backends omit the field entirely; treat that as "no known
     // failures" rather than letting `.map` crash in the UI.
     failed_detectors: (run.failed_detectors ?? []) as AnalysisRun["failed_detectors"],
+    detector_outcomes: detectorOutcomes,
   };
 }
 

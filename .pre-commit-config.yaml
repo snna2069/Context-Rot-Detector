@@ -13,7 +13,7 @@ repos:
         pass_filenames: false
       - id: mypy-strict
         name: Mypy strict
-        entry: mypy --strict --config-file backend/pyproject.toml
+        entry: mypy --strict --config-file backend/pyproject.toml backend/app
         language: system
         pass_filenames: false
       - id: frontend-eslint

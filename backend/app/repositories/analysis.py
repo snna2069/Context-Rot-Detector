@@ -115,7 +115,10 @@ def list_detection_events_by_session(
 ) -> list[DetectionEvent]:
     stmt = (
         select(DetectionEvent)
-        .where(DetectionEvent.session_id == session_id)
+        .where(
+            DetectionEvent.session_id == session_id,
+            DetectionEvent.evidence_verified.is_(True),
+        )
         .order_by(DetectionEvent.timestamp.desc())
         .options(
             selectinload(DetectionEvent.evidence),
@@ -156,7 +159,8 @@ def list_detection_types_by_run(
     logic needs.
     """
     stmt = select(DetectionEvent.detection_type).where(
-        DetectionEvent.analysis_run_id == analysis_run_id
+        DetectionEvent.analysis_run_id == analysis_run_id,
+        DetectionEvent.evidence_verified.is_(True),
     )
     return list(db.scalars(stmt))
 
@@ -176,7 +180,8 @@ def count_detection_events_by_sessions(
     if not session_ids:
         return {}
     stmt = select(DetectionEvent.session_id, func.count(DetectionEvent.id)).where(
-        DetectionEvent.session_id.in_(session_ids)
+        DetectionEvent.session_id.in_(session_ids),
+        DetectionEvent.evidence_verified.is_(True),
     )
     if detection_type is not None:
         stmt = stmt.where(DetectionEvent.detection_type == detection_type)

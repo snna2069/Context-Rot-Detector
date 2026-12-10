@@ -12,7 +12,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.models import Base, DetectionType, MessageRole
+from app.models import (
+    Base,
+    DetectionEvent,
+    DetectionSeverity,
+    DetectionType,
+    MessageRole,
+)
 from app.schemas.messages import MessageCreate
 from app.schemas.sessions import AgentSessionCreate
 from app.schemas.tool_calls import ToolCallCreate
@@ -73,14 +79,31 @@ def test_run_analysis_persists_semantic_detection_event(db: Session) -> None:
     ]
     assert len(topic_drift_events) == 1
     assert topic_drift_events[0].confidence == 0.9
+    assert topic_drift_events[0].evidence_verified is True
+
+
+def test_unverified_legacy_events_are_not_listed(db: Session) -> None:
+    session = ingestion.create_session(db, AgentSessionCreate(name="legacy-event"))
+    run = analysis_service.run_analysis(db, session.id)
+    db.add(
+        DetectionEvent(
+            session_id=session.id,
+            analysis_run_id=run.id,
+            detection_type=DetectionType.CONTRADICTION,
+            severity=DetectionSeverity.LOW,
+            confidence=0.5,
+            explanation="Legacy finding without verified evidence.",
+        )
+    )
+    db.commit()
+
+    assert analysis_service.list_detection_events(db, session.id) == []
 
 
 def test_run_analysis_defaults_to_unavailable_provider_without_error(
     db: Session,
 ) -> None:
-    """No explicit provider given -- must fall back to
-    `get_analysis_provider()` (Unavailable in tests, no LLM_API_KEY set)
-    without raising, and produce no semantic-only signals."""
+    """An unavailable default provider must leave semantic checks unmeasured."""
     session = ingestion.create_session(db, AgentSessionCreate(name="default-provider"))
     ingestion.add_message(
         db, session.id, MessageCreate(role=MessageRole.USER, content="Hello!")
@@ -93,7 +116,8 @@ def test_run_analysis_defaults_to_unavailable_provider_without_error(
 
     run = analysis_service.run_analysis(db, session.id)
 
-    assert run.status == "completed"
+    assert run.status == "partial"
+    assert any(outcome["state"] == "UNMEASURED" for outcome in run.detector_outcomes)
 
 
 def test_run_analysis_persists_hallucination_classification_metadata(

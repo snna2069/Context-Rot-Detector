@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
@@ -82,6 +83,12 @@ class AnalysisRunStatus(StrEnum):
     COMPLETED = "completed"
     PARTIAL = "partial"
     FAILED = "failed"
+
+
+class DetectionState(StrEnum):
+    DETECTED = "DETECTED"
+    NOT_DETECTED = "NOT_DETECTED"
+    UNMEASURED = "UNMEASURED"
 
 
 important_fact_conflicts = Table(
@@ -378,6 +385,9 @@ class AnalysisRun(Base):
     failed_detectors: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list
     )
+    detector_outcomes: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -425,6 +435,9 @@ class DetectionEvent(Base):
     # pattern as `ImportantFact.fact_metadata`.
     event_metadata: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
+    )
+    evidence_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
     )
 
     session: Mapped[AgentSession] = relationship(back_populates="detection_events")
