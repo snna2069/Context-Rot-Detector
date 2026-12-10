@@ -24,6 +24,8 @@ Design notes shared by every detector in this module
 
 from __future__ import annotations
 
+import json
+
 from app.analysis.base import Detector
 from app.analysis.context import SessionContext
 from app.analysis.semantic.hallucination import assess_hallucination_risk
@@ -320,14 +322,23 @@ class ClaimSupportDetector:
                 continue
 
             window_start = max(0, i - CLAIM_SUPPORT_LOOKBACK_MESSAGES)
-            evidence = tuple(
-                str(tc.result.output)
+            evidence_sources = [
+                (
+                    tc.result,
+                    json.dumps(
+                        tc.result.output,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        default=str,
+                    ),
+                )
                 for m in messages[window_start:i]
                 for tc in m.tool_calls
                 if tc.result is not None and not tc.result.is_error
-            )
-            if not evidence:
+            ]
+            if not evidence_sources:
                 continue
+            evidence = tuple(source for _, source in evidence_sources)
 
             assessment = assess_hallucination_risk(
                 self._provider, message.content, evidence
@@ -349,13 +360,20 @@ class ClaimSupportDetector:
                         f"{assessment.explanation} This classification is "
                         "probabilistic unless independently verified."
                     ),
-                    evidence=tuple(
+                    evidence=(
                         Evidence(
                             message_id=message.id,
-                            excerpt=fa.fact_text[:_EXCERPT_LEN],
-                            role="extracted_fact",
-                        )
-                        for fa in assessment.fact_assessments
+                            excerpt=message.content[:_EXCERPT_LEN],
+                            role="claim",
+                        ),
+                        *(
+                            Evidence(
+                                tool_result_id=result.id,
+                                excerpt=source[:_EXCERPT_LEN],
+                                role="tool_evidence",
+                            )
+                            for result, source in evidence_sources
+                        ),
                     ),
                     related_message_ids=(message.id,),
                     metadata={

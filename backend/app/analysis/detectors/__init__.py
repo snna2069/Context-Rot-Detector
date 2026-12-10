@@ -1,3 +1,4 @@
+from app.analysis.base import Detector
 from app.analysis.detectors.behavior_shift import BehaviorShiftDetector
 from app.analysis.detectors.context_growth import ContextGrowthDetector
 from app.analysis.detectors.contradiction import ContradictionDetector
@@ -23,7 +24,7 @@ __all__ = [
 ]
 
 
-def default_detectors() -> list:
+def default_detectors() -> list[Detector]:
     """The standard set of deterministic detectors run by the engine.
 
     Each entry is independently testable and can be added/removed/reordered

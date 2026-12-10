@@ -10,6 +10,7 @@ from app.models import (
     ContextHealthScore,
     ContextSnapshot,
     DetectionEvent,
+    DetectionEvidence,
     DetectionSeverity,
     DetectionType,
     FactStatus,
@@ -61,14 +62,13 @@ def seed_development_data(db: Session) -> AgentSession:
     )
     db.add(tool_call)
     db.flush()
-    db.add(
-        ToolResult(
-            session_id=session.id,
-            tool_call_id=tool_call.id,
-            output={"status": "blocked", "reason": "migration pending"},
-            created_at=started_at + timedelta(minutes=3),
-        )
+    tool_result = ToolResult(
+        session_id=session.id,
+        tool_call_id=tool_call.id,
+        output={"status": "blocked", "reason": "migration pending"},
+        created_at=started_at + timedelta(minutes=3),
     )
+    db.add(tool_result)
 
     fact = ImportantFact(
         session_id=session.id,
@@ -113,6 +113,13 @@ def seed_development_data(db: Session) -> AgentSession:
             explanation="The deployment result reports a pending migration blocker.",
             timestamp=started_at + timedelta(minutes=6),
             related_messages=[assistant_message],
+            evidence=[
+                DetectionEvidence(
+                    tool_result_id=tool_result.id,
+                    evidence_role="supporting",
+                    excerpt="migration pending",
+                )
+            ],
         )
     )
     db.add(

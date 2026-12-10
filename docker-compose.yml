@@ -1,4 +1,12 @@
 services:
+  redis:
+    image: redis:8.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   postgres:
     image: postgres:16
     environment:
@@ -19,10 +27,13 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@postgres:5432/context_rot
+      REDIS_URL: redis://redis:6379/0
       ENVIRONMENT: development
       CORS_ORIGINS: '["http://localhost:3000"]'
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "8000:8000"

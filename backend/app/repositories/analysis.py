@@ -60,6 +60,28 @@ def get_run_by_id(db: DBSession, analysis_run_id: str) -> AnalysisRun | None:
     return db.scalar(stmt)
 
 
+def get_run_by_idempotency_key(
+    db: DBSession, session_id: str, idempotency_key: str
+) -> AnalysisRun | None:
+    stmt = (
+        select(AnalysisRun)
+        .where(
+            AnalysisRun.session_id == session_id,
+            AnalysisRun.idempotency_key == idempotency_key,
+        )
+        .options(
+            selectinload(AnalysisRun.detection_events).selectinload(
+                DetectionEvent.evidence
+            ),
+            selectinload(AnalysisRun.detection_events).selectinload(
+                DetectionEvent.related_messages
+            ),
+            selectinload(AnalysisRun.health_scores),
+        )
+    )
+    return db.scalar(stmt)
+
+
 def list_runs_by_session(
     db: DBSession, session_id: str, *, limit: int = 50
 ) -> list[AnalysisRun]:
@@ -159,7 +181,7 @@ def count_detection_events_by_sessions(
     if detection_type is not None:
         stmt = stmt.where(DetectionEvent.detection_type == detection_type)
     stmt = stmt.group_by(DetectionEvent.session_id)
-    return dict(db.execute(stmt).all())
+    return {row[0]: row[1] for row in db.execute(stmt)}
 
 
 def latest_health_scores_by_sessions(

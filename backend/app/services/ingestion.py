@@ -17,7 +17,7 @@ instead of a 500.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 from sqlalchemy.exc import IntegrityError
@@ -44,7 +44,8 @@ from app.schemas.tool_calls import ToolCallCreate
 from app.schemas.tool_results import ToolResultCreate
 
 
-def _commit_or_conflict(db: DBSession, detail: str) -> Iterator[None]:
+@contextmanager
+def _commit_or_conflict(db: DBSession, detail: str) -> Generator[None]:
     """Guard an insert+commit, converting a lost race into a 409.
 
     Covers the whole write, not just `commit()`: the repositories
@@ -58,9 +59,6 @@ def _commit_or_conflict(db: DBSession, detail: str) -> Iterator[None]:
     except IntegrityError as exc:
         db.rollback()
         raise ConcurrentIngestionError(detail) from exc
-
-
-_commit_or_conflict = contextmanager(_commit_or_conflict)
 
 
 def create_session(db: DBSession, payload: AgentSessionCreate) -> AgentSession:

@@ -17,6 +17,7 @@ from typing import Any
 
 import httpx
 
+from app.counters import CounterStore
 from app.services.llm.errors import LLMProviderError
 from app.services.llm.prompts import (
     claim_support_prompt,
@@ -63,12 +64,16 @@ class OpenAIAnalysisProvider:
         retry_backoff_seconds: float = 0.25,
         max_calls: int = 24,
         client: httpx.Client | None = None,
+        counter_store: CounterStore | None = None,
+        budget_key: str | None = None,
     ) -> None:
         self._model = model
         self._max_retries = max(0, max_retries)
         self._retry_backoff_seconds = max(0.0, retry_backoff_seconds)
         self._max_calls = max(1, max_calls)
         self._calls_made = 0
+        self._counter_store = counter_store
+        self._budget_key = budget_key
         self._client = client or httpx.Client(
             base_url=base_url,
             timeout=timeout_seconds,
@@ -179,11 +184,17 @@ class OpenAIAnalysisProvider:
     # -- internals --------------------------------------------------------
 
     def _complete_json(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
-        if self._calls_made >= self._max_calls:
+        if self._counter_store is not None and self._budget_key is not None:
+            call_count = self._counter_store.increment(
+                f"llm:budget:{self._budget_key}", 86_400
+            )
+        else:
+            call_count = self._calls_made + 1
+        if call_count > self._max_calls:
             raise LLMProviderError(
                 "LLM analysis call budget exhausted for this analysis run"
             )
-        self._calls_made += 1
+        self._calls_made = call_count
 
         request_body = {
             "model": self._model,
@@ -226,7 +237,10 @@ class OpenAIAnalysisProvider:
         try:
             body = response.json()
             content = body["choices"][0]["message"]["content"]
-            return json.loads(content)
+            parsed = json.loads(content)
+            if not isinstance(parsed, dict):
+                raise TypeError("expected a JSON object")
+            return parsed
         except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
             raise LLMProviderError(
                 f"could not parse LLM provider response: {exc}"

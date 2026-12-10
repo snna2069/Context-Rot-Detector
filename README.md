@@ -32,9 +32,9 @@ Phases 0-7 are implemented and validated:
   timeline, health trend, detection events, and hallucination analysis, all
   with loading/empty/error states and no hard-coded production data.
 
-See `ARCHITECTURE.md` for the full audit, data model, and the reasoning
-behind every architectural decision (including what was deliberately not
-built yet).
+See `ARCHITECTURE.md` for the current audit, data model, and architectural
+decisions. `AUDIT.md` tracks verified gaps and completed Phase 1 work;
+`DECISIONS.md` records compatibility and deployment choices.
 
 ## Repository layout
 
@@ -236,11 +236,59 @@ When `AUTH_ENABLED` is omitted, development remains convenient without a
 key, while all other environments fail closed. Do not put the key in the
 frontend or in `NEXT_PUBLIC_*` configuration.
 
-`POST /sessions/{session_id}/analyze` is also protected by an in-process
-per-client rate limit (`ANALYSIS_RATE_LIMIT_PER_MINUTE`) and the LLM
-provider has bounded retries plus a per-analysis call budget. These are
-single-process safeguards, not a substitute for a gateway-level limit
-when running multiple replicas.
+Analysis rate limits and per-analysis LLM call budgets use the shared
+atomic counter store. Set `REDIS_URL` for multi-replica deployments; an
+in-memory store is allowed only in development. If Redis is unavailable,
+analysis requests fail closed with 503 rather than bypassing the limit.
+
+## API compatibility and retries
+
+The versioned API is available under `/v1` (for example
+`POST /v1/sessions`); existing unversioned paths remain available for
+backward compatibility. Resource list endpoints that support pagination
+accept bounded `limit` and `offset` query parameters. Retrying
+`POST /v1/sessions/{id}/analyze` with the same `Idempotency-Key` returns
+the original analysis run; keys are hashed before persistence. Error
+responses use stable `error` codes and `detail` fields. Request schemas
+include examples in the generated OpenAPI document at `/openapi.json`.
+
+## Product backlog (not implemented)
+
+The current application is an evidence-backed analysis prototype, not the
+complete product described by the roadmap. The following capabilities are
+not available yet:
+
+- **Detection coverage:** context-window pressure/model registry, lost-in-
+  the-middle probes, compaction-loss analysis, prompt-injection detection,
+  language/format/persona drift, cross-session memory conflicts, and
+  broader numeric/temporal/entity contradiction coverage.
+- **Analysis assurance:** a second independent LLM verifier, self-consistency
+  voting, empirically calibrated confidence/ECE, and an independently
+  annotated public benchmark. Current provider output uses JSON-object mode;
+  thresholds are not calibrated against real-world data.
+- **Ingestion and developer tools:** OTLP/GenAI and provider/framework
+  adapters, drag-and-drop import, Python/TypeScript SDKs, and the `crd` CLI.
+- **Live operations:** streaming analysis, live rot-score updates, webhook/
+  Slack/email alerts, a GitHub CI gate, background jobs/retries/dead letters,
+  and production dashboards/metrics.
+- **Investigation and reports:** context repair suggestions, compare mode,
+  cost/token dashboard, shareable HTML/PDF reports, CSV export, and
+  virtualized large-session views.
+- **Privacy and teams:** PII/secret redaction, local-only model provider,
+  retention controls, user data export/deletion, projects, scoped API keys,
+  RBAC, audit log, and OIDC/SSO.
+- **Product UI and release assets:** dedicated detector catalog, compare,
+  alert, settings, onboarding, and reports pages; Playwright/axe/Lighthouse
+  and visual regression suites; generated benchmark metrics, paper, hero GIF,
+  release metadata, and a deployment Helm chart.
+- **Production hardening:** formal OWASP review, dependency/container scans,
+  CodeQL, SBOM, secrets scanning, measured load-test targets, backup/restore
+  procedures, and query-plan validation on large production datasets.
+
+Additional detector and UI limitations are maintained in
+[`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`AUDIT.md`](./AUDIT.md). Do not
+interpret development-mode counters or the small author-written evaluation
+corpus as production-scale validation.
 
 ## Environment variables
 

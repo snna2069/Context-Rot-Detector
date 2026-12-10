@@ -175,9 +175,10 @@ def _penalty_for(signal: Signal, penalty_per_signal: float) -> float:
     multiplier = 1.0
     if signal.detection_type == DetectionType.UNSUPPORTED_CLAIM:
         classification = signal.metadata.get("classification")
-        multiplier = _HALLUCINATION_CLASSIFICATION_MULTIPLIERS.get(
-            classification, _DEFAULT_HALLUCINATION_MULTIPLIER
-        )
+        if isinstance(classification, str):
+            multiplier = _HALLUCINATION_CLASSIFICATION_MULTIPLIERS.get(
+                classification, _DEFAULT_HALLUCINATION_MULTIPLIER
+            )
     return signal.confidence * penalty_per_signal * multiplier
 
 

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from app.analysis.engine import AnalysisEngine
 from app.analysis.health import compute_health_score
-from app.analysis.signals import Signal
+from app.analysis.signals import Evidence, Signal
 from app.models import (
     AnalysisRunStatus,
     DetectionSeverity,
@@ -45,6 +45,28 @@ class _HealthyDetector:
 
     def detect(self, context) -> list[Signal]:  # noqa: ANN001, ARG002
         return []
+
+
+class _InvalidCitationDetector:
+    name = "invalid_citation"
+    detection_types = frozenset({DetectionType.CONTRADICTION})
+
+    def detect(self, context) -> list[Signal]:  # noqa: ANN001
+        return [
+            Signal(
+                detector_name=self.name,
+                detection_type=DetectionType.CONTRADICTION,
+                severity=DetectionSeverity.HIGH,
+                confidence=1.0,
+                explanation="unverified test finding",
+                evidence=(
+                    Evidence(
+                        message_id=context.messages[0].id,
+                        excerpt="this quote is absent from the source",
+                    ),
+                ),
+            )
+        ]
 
 
 def test_failed_detector_dimension_is_unassessed_not_perfect() -> None:
@@ -199,6 +221,27 @@ def test_successful_run_still_reports_completed(client: TestClient) -> None:
     assert body["analysis_run"]["failed_detectors"] == []
     assert body["analysis_run"]["error_message"] is None
     assert body["health_score"] is not None
+
+
+def test_invalid_citation_is_dropped_and_dimension_becomes_unmeasured(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.services.analysis as analysis_service
+
+    monkeypatch.setattr(
+        analysis_service, "default_detectors", lambda: [_InvalidCitationDetector()]
+    )
+    monkeypatch.setattr(analysis_service, "semantic_detectors", lambda _provider: [])
+
+    session_id = _seed_session(client)
+    response = client.post(f"/sessions/{session_id}/analyze")
+    body = response.json()
+
+    assert response.status_code == 201
+    assert body["detection_events"] == []
+    assert body["health_score"] is None
+    assert body["analysis_run"]["status"] == AnalysisRunStatus.FAILED.value
+    assert body["analysis_run"]["failed_detectors"][0]["detector"] == "invalid_citation"
 
 
 def test_analysis_runs_endpoint_exposes_failures(

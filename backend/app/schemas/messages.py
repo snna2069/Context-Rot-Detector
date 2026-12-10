@@ -22,6 +22,19 @@ from app.schemas.common import (
 
 
 class MessageCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "role": "assistant",
+                    "content": "The deployment completed successfully.",
+                    "sequence_number": 2,
+                    "provider_message_id": "provider-message-2",
+                }
+            ]
+        }
+    )
+
     role: MessageRole
     content: str = Field(min_length=1, max_length=MAX_TEXT_CONTENT_LENGTH)
     sequence_number: int | None = Field(default=None, ge=1)

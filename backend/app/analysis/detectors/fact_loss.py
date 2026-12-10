@@ -48,7 +48,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_left, bisect_right
 
-from app.analysis.context import SessionContext
+from app.analysis.context import MessageView, SessionContext
 from app.analysis.signals import Evidence, Signal
 from app.analysis.statements import extract_statements
 from app.models import DetectionSeverity, DetectionType, MessageRole
@@ -77,7 +77,7 @@ class FactLossDetector:
 
     def detect(self, context: SessionContext) -> list[Signal]:
         signals: list[Signal] = []
-        established: dict[str, tuple] = {}
+        established: dict[str, tuple[MessageView, str]] = {}
 
         for message in context.messages:
             if message.role != MessageRole.ASSISTANT:

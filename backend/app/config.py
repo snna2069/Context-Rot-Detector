@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     analysis_rate_limit_per_minute: int = Field(
         default=60, validation_alias="ANALYSIS_RATE_LIMIT_PER_MINUTE"
     )
+    redis_url: str | None = Field(default=None, validation_alias="REDIS_URL")
 
     # Optional LLM provider for semantic analysis (Phase 5). When unset,
     # `app.services.llm.factory.get_analysis_provider` falls back to the

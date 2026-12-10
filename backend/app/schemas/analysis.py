@@ -13,7 +13,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models import AnalysisRunStatus, DetectionSeverity, DetectionType
+from app.models import (
+    AnalysisRunStatus,
+    DetectionEvent,
+    DetectionSeverity,
+    DetectionType,
+)
 
 
 class DetectionEvidenceRead(BaseModel):
@@ -45,7 +50,7 @@ class DetectionEventRead(BaseModel):
     metadata: dict[str, Any] = {}
 
     @staticmethod
-    def from_orm_event(event) -> DetectionEventRead:  # noqa: ANN001
+    def from_orm_event(event: DetectionEvent) -> DetectionEventRead:
         """Build the response model explicitly rather than via `model_validate`.
 
         Two fields cannot be picked up automatically by

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import ClassVar, Protocol
+from typing import Protocol
 
 from app.analysis.context import SessionContext
 from app.analysis.signals import Signal
@@ -29,6 +29,6 @@ class Detector(Protocol):
     """
 
     name: str
-    detection_types: ClassVar[frozenset[DetectionType]]
+    detection_types: frozenset[DetectionType]
 
     def detect(self, context: SessionContext) -> list[Signal]: ...

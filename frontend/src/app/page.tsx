@@ -11,6 +11,9 @@ export const dynamic = "force-dynamic";
 
 export default async function SessionsListPage() {
   const overviews = await listSessionOverviews({ limit: 100 });
+  const sampleDataPresent = overviews.some(
+    (overview) => overview.session.session_metadata.source === "seed",
+  );
 
   const activeCount = overviews.filter((o) => o.session.status === "active").length;
   const scoredOverviews = overviews.filter((o) => o.latest_health_score);
@@ -35,6 +38,15 @@ export default async function SessionsListPage() {
           </p>
         </div>
       </div>
+
+      {sampleDataPresent ? (
+        <p
+          role="status"
+          className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+        >
+          SAMPLE DATA — seeded development records are included in the figures below.
+        </p>
+      ) : null}
 
       {overviews.length > 0 ? (
         <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -83,6 +95,11 @@ export default async function SessionsListPage() {
                     >
                       {overview.session.name}
                     </Link>
+                    {overview.session.session_metadata.source === "seed" ? (
+                      <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-900">
+                        SAMPLE DATA
+                      </span>
+                    ) : null}
                     <div className="text-xs text-slate-400">
                       {overview.session.id}
                     </div>

@@ -79,4 +79,4 @@ def count_by_sessions(db: DBSession, session_ids: list[str]) -> dict[str, int]:
         .where(Message.session_id.in_(session_ids))
         .group_by(Message.session_id)
     )
-    return dict(db.execute(stmt).all())
+    return {row[0]: row[1] for row in db.execute(stmt)}

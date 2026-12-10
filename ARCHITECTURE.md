@@ -572,8 +572,9 @@ types respectively -- no new enum members or migration were needed.
   dedicated `DetectionEvent` column -- consistent with how detector
   metadata was already handled in Phase 4, but a real schema change if
   the UI ever needs to query/filter by it directly.
-- `OpenAIAnalysisProvider` has no retry/backoff logic; a transient network
-  failure surfaces as a skipped signal for that call, not a retried one.
+- Provider retries are bounded, but response validation remains
+  JSON-object-based rather than schema-constrained, and no independent
+  evidence-verification pass or self-consistency vote is implemented.
 - There is no live-API test coverage (by design, per the instruction that
   unit tests must not require a live LLM) -- `OpenAIAnalysisProvider`'s
   request/response handling is validated only against `httpx.MockTransport`.
@@ -776,10 +777,9 @@ session ID and an unknown event ID within a known session.
   endpoint. Acceptable while per-session event counts are small; would need
   a `GET /sessions/{id}/detection-events/{event_id}` endpoint if that stops
   being true.
-- Frontend unit tests cover only the pure `src/lib/format` helpers (11
-  tests). Component and route-level behavior was validated through manual
-  live-backend browser smoke testing, not automated integration/E2E tests --
-  no Playwright/Testing Library suite exists yet for the dashboard.
+- Frontend tests cover formatting/API helpers and selected components, but
+  there is no automated browser E2E, axe, Lighthouse, or visual regression
+  suite. Component coverage does not validate every route or runtime state.
 - The dashboard has no polling or streaming; health/detections only reflect
   the most recent completed `AnalysisRun`. A user must click "Run analysis"
   (or an external caller must invoke the API) to see fresher data.
@@ -824,10 +824,11 @@ and all five dashboard views were re-verified against a live seeded backend.
 
 ## 9. Explicit non-goals for now
 
-Do not build these in Phase 0 or the first vertical slice:
+Not implemented in the current vertical slice:
 
 - microservices;
-- Redis, Kafka, or another message broker;
+- Kafka or another message broker, Redis queue/cache, or background-job
+  infrastructure (Redis is used only for shared analysis counters);
 - Kubernetes or a custom orchestration platform;
 - a vector database or semantic search service;
 - real-time WebSocket streaming;
@@ -853,3 +854,34 @@ optional provider-neutral LLM adapter later. The central design constraint is
 evidence preservation: the system should explain why a signal was raised and
 what remains uncertain, rather than claim that context length alone caused
 degradation.
+
+## 11. Phase 1 audit and hardening (2026-12-10)
+
+Phase 1 adds a fail-closed citation check before any detector output is
+persisted. Each evidence item must refer to exactly one stored message, tool
+call, or tool result; missing excerpts are generated from that source, and
+supplied excerpts are matched against the stored source after Unicode
+normalization and whitespace folding. Findings with missing or invalid
+references are dropped, their detector is marked failed, and the affected
+health dimension is left unmeasured. Property-based tests and API-level
+regressions cover this boundary.
+
+Analysis rate limits and LLM call budgets now share an atomic counter-store
+interface. Redis is required outside development and is included in the local
+Compose stack; the development-only in-memory implementation is not suitable
+for multiple replicas. Versioned `/v1` routes coexist with legacy routes,
+analysis supports an optional persistent `Idempotency-Key`, request schemas
+provide OpenAPI examples, and HTTP errors use stable error codes.
+
+`limit`/`offset` pagination already existed for session, message, timeline,
+detection-event, and health-score collections; analysis-run history remains
+limit-only and list responses do not include total/next-page metadata.
+Strict Mypy checking and pre-commit hooks were added. The full audit, check
+results, and outstanding risks are recorded in [`AUDIT.md`](./AUDIT.md).
+
+Remaining implementation limits include synchronous full-session analysis,
+bounded semantic comparison windows, no structured-output JSON schema,
+independent LLM verifier, self-consistency voting, or real-world confidence
+calibration, and no browser E2E/accessibility/performance audit. These are
+explicitly called out in the root README and must not be presented as shipped
+capabilities.

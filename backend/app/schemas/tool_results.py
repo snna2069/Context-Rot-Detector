@@ -11,6 +11,17 @@ from app.schemas.common import MAX_TOOL_OUTPUT_BYTES, ensure_json_payload_within
 
 
 class ToolResultCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "output": {"content": "The file contains the requested setting."},
+                    "is_error": False,
+                }
+            ]
+        }
+    )
+
     output: dict[str, Any] = Field(default_factory=dict)
     is_error: bool = False
     created_at: datetime | None = None

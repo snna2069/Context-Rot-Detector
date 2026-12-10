@@ -53,7 +53,7 @@ verification by future evidence-based analysis.
 
 from __future__ import annotations
 
-from app.analysis.context import SessionContext
+from app.analysis.context import MessageView, SessionContext
 from app.analysis.signals import Evidence, Signal
 from app.analysis.statements import extract_statements
 from app.analysis.text_utils import (
@@ -86,7 +86,7 @@ class ContradictionDetector:
             tc.result is not None for m in context.messages for tc in m.tool_calls
         )
 
-        statements_by_subject: dict[str, list] = {}
+        statements_by_subject: dict[str, list[tuple[MessageView, str]]] = {}
         for message in assistant_messages:
             for statement in extract_statements(message.content):
                 statements_by_subject.setdefault(statement.subject, []).append(
@@ -171,8 +171,8 @@ class ContradictionDetector:
     @staticmethod
     def _user_supplied_value(
         context: SessionContext,
-        earlier_message,
-        later_message,
+        earlier_message: MessageView,
+        later_message: MessageView,
         later_value: str,
     ) -> bool:
         """Did a non-assistant turn introduce the new value in between?

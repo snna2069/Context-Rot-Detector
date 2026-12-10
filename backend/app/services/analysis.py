@@ -9,14 +9,18 @@ and persists the resulting signals and health score as
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from hashlib import sha256
+from uuid import uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 
 from app.analysis.context import build_session_context
 from app.analysis.detectors import default_detectors
 from app.analysis.engine import AnalysisEngine
-from app.analysis.health import HealthScoreWeights
+from app.analysis.evidence import verify_signal_evidence
+from app.analysis.health import HealthScoreWeights, compute_health_score
 from app.analysis.health_explain import HealthChangeExplanation, explain_health_change
 from app.analysis.health_trend import (
     HealthTrendPoint,
@@ -26,6 +30,7 @@ from app.analysis.health_trend import (
 from app.analysis.semantic import semantic_detectors
 from app.analysis.signals import Signal
 from app.config import get_settings
+from app.counters import get_counter_store
 from app.models import (
     AnalysisRun,
     AnalysisRunStatus,
@@ -56,6 +61,7 @@ def run_analysis(
     session_id: str,
     provider: AnalysisProvider | None = None,
     weights: HealthScoreWeights | None = None,
+    idempotency_key: str | None = None,
 ) -> AnalysisRun:
     """Run the analysis engine against a session and persist the results.
 
@@ -79,18 +85,79 @@ def run_analysis(
     `HealthScoreWeights` to exercise specific weighting scenarios.
     """
     session = get_session(db, session_id)
+    persisted_idempotency_key = (
+        sha256(idempotency_key.encode("utf-8")).hexdigest()
+        if idempotency_key is not None
+        else None
+    )
+    if persisted_idempotency_key is not None:
+        existing_run = analysis_repo.get_run_by_idempotency_key(
+            db, session_id, persisted_idempotency_key
+        )
+        if existing_run is not None:
+            return existing_run
+
     messages = messages_repo.list_by_session(db, session_id)
     tool_calls = tool_calls_repo.list_by_session(db, session_id)
     tool_results = tool_results_repo.list_by_session(db, session_id)
 
     context = build_session_context(session_id, messages, tool_calls, tool_results)
-    provider = provider or get_analysis_provider()
+    provider = provider or get_analysis_provider(
+        counter_store=get_counter_store(
+            get_settings().redis_url, get_settings().environment
+        ),
+        budget_key=str(uuid4()),
+    )
     weights = weights or HealthScoreWeights.from_settings(get_settings())
     engine = AnalysisEngine(
         detectors=[*default_detectors(), *semantic_detectors(provider)],
         weights=weights,
     )
     result = engine.run(context)
+
+    verified_signals = []
+    invalid_detector_names: set[str] = set()
+    for signal in result.signals:
+        verified_signal = verify_signal_evidence(context, signal)
+        if verified_signal is None:
+            invalid_detector_names.add(signal.detector_name)
+        else:
+            verified_signals.append(verified_signal)
+
+    if invalid_detector_names:
+        outcomes = [
+            replace(
+                outcome,
+                ok=False,
+                error=(f"{outcome.error}; " if outcome.error else "")
+                + "one or more emitted findings had invalid citations and were dropped",
+            )
+            if outcome.detector_name in invalid_detector_names
+            else outcome
+            for outcome in result.outcomes
+        ]
+        failed_types = {
+            detection_type
+            for outcome in outcomes
+            if not outcome.ok
+            for detection_type in outcome.detection_types
+        }
+        assessed_types = {
+            detection_type
+            for outcome in outcomes
+            if outcome.ok
+            for detection_type in outcome.detection_types
+        } - failed_types
+        result = replace(
+            result,
+            signals=verified_signals,
+            outcomes=outcomes,
+            health_score=compute_health_score(
+                verified_signals,
+                weights,
+                assessed_types=frozenset(assessed_types),
+            ),
+        )
 
     # A detector that raised produced no signals, so its dimensions are
     # unassessed -- never "clean". Reflect that in the run's status
@@ -116,6 +183,7 @@ def run_analysis(
 
     analysis_run = AnalysisRun(
         session_id=session.id,
+        idempotency_key=persisted_idempotency_key,
         analysis_version=ANALYSIS_VERSION,
         prompt_version=PROMPT_VERSION,
         provider_name=getattr(provider, "provider_name", None),
@@ -130,7 +198,17 @@ def run_analysis(
         ],
         completed_at=utc_now(),
     )
-    analysis_repo.create_run(db, analysis_run)
+    try:
+        analysis_repo.create_run(db, analysis_run)
+    except IntegrityError as exc:
+        db.rollback()
+        if persisted_idempotency_key is not None and _is_idempotency_key_conflict(exc):
+            existing_run = analysis_repo.get_run_by_idempotency_key(
+                db, session_id, persisted_idempotency_key
+            )
+            if existing_run is not None:
+                return existing_run
+        raise
 
     messages_by_id: dict[str, Message] = {m.id: m for m in messages}
 
@@ -165,6 +243,18 @@ def run_analysis(
     run = analysis_repo.get_run_by_id(db, analysis_run.id)
     assert run is not None  # just created in this same transaction
     return run
+
+
+def _is_idempotency_key_conflict(error: IntegrityError) -> bool:
+    diagnostic = getattr(error.orig, "diag", None)
+    if getattr(diagnostic, "constraint_name", None) == (
+        "uq_analysis_runs_session_idempotency_key"
+    ):
+        return True
+    return (
+        "UNIQUE constraint failed: analysis_runs.session_id, "
+        "analysis_runs.idempotency_key"
+    ) in str(error.orig)
 
 
 def _persist_signal(

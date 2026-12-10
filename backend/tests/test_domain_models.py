@@ -162,4 +162,7 @@ def test_development_seed_creates_a_realistic_session() -> None:
             session.detection_events[0].detection_type
             == DetectionType.TOOL_RESULT_MISUSE
         )
+        evidence = session.detection_events[0].evidence[0]
+        assert evidence.tool_result_id == session.tool_results[0].id
+        assert evidence.excerpt == session.tool_results[0].output["reason"]
         assert session.health_scores[0].overall_score == 0.74

@@ -41,6 +41,7 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+          mypy --strict
       - name: Run tests against migrated PostgreSQL
         env:
           TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/context_rot_test

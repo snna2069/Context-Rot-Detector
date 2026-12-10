@@ -41,7 +41,7 @@ signal about information age, not a claim that the fact is wrong).
 
 from __future__ import annotations
 
-from app.analysis.context import SessionContext
+from app.analysis.context import MessageView, SessionContext
 from app.analysis.signals import Evidence, Signal
 from app.analysis.statements import extract_statements
 from app.models import DetectionSeverity, DetectionType, MessageRole
@@ -61,7 +61,7 @@ class StaleContextDetector:
         if len(assistant_messages) < STALENESS_TURN_THRESHOLD:
             return []
 
-        last_mentioned: dict[str, tuple] = {}
+        last_mentioned: dict[str, tuple[MessageView, str]] = {}
         for message in assistant_messages:
             for statement in extract_statements(message.content):
                 last_mentioned[statement.subject] = (message, statement.value)

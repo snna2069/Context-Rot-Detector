@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -137,7 +138,9 @@ class AgentSession(Base):
         default=utc_now,
         onupdate=utc_now,
     )
-    session_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    session_metadata: Mapped[dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
 
     messages: Mapped[list[Message]] = relationship(
         back_populates="session",
@@ -193,7 +196,9 @@ class Message(Base):
         DateTime(timezone=True), nullable=False, default=utc_now
     )
     provider_message_id: Mapped[str | None] = mapped_column(String(255))
-    message_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    message_metadata: Mapped[dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
 
     session: Mapped[AgentSession] = relationship(back_populates="messages")
     tool_calls: Mapped[list[ToolCall]] = relationship(
@@ -226,7 +231,9 @@ class ToolCall(Base):
     )
     call_index: Mapped[int] = mapped_column(Integer, nullable=False)
     tool_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    arguments: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    arguments: Mapped[dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -251,7 +258,7 @@ class ToolResult(Base):
     tool_call_id: Mapped[str] = mapped_column(
         ForeignKey("tool_calls.id", ondelete="CASCADE"), nullable=False, unique=True
     )
-    output: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    output: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     is_error: Mapped[bool] = mapped_column(nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
@@ -273,7 +280,7 @@ class ContextSnapshot(Base):
     )
     sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
     token_count: Mapped[int | None] = mapped_column(Integer)
-    content: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -305,7 +312,7 @@ class ImportantFact(Base):
     status: Mapped[FactStatus] = mapped_column(
         String(20), default=FactStatus.PROPOSED, nullable=False
     )
-    fact_metadata: Mapped[dict] = mapped_column(
+    fact_metadata: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -338,12 +345,19 @@ class AnalysisRun(Base):
     __tablename__ = "analysis_runs"
     __table_args__ = (
         Index("ix_analysis_runs_session_created_at", "session_id", "created_at"),
+        Index(
+            "uq_analysis_runs_session_idempotency_key",
+            "session_id",
+            "idempotency_key",
+            unique=True,
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     session_id: Mapped[str] = mapped_column(
         ForeignKey("agent_sessions.id", ondelete="CASCADE"), nullable=False
     )
+    idempotency_key: Mapped[str | None] = mapped_column(String(64))
     analysis_version: Mapped[str] = mapped_column(String(100), nullable=False)
     prompt_version: Mapped[str] = mapped_column(
         String(100), nullable=False, default="semantic-prompts-v2"
@@ -361,7 +375,9 @@ class AnalysisRun(Base):
     # A non-empty value means the run's signals -- and therefore its
     # health score -- are incomplete: absence of a signal from a failed
     # detector is NOT evidence that the condition is absent.
-    failed_detectors: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    failed_detectors: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -407,7 +423,7 @@ class DetectionEvent(Base):
     # `provider`/`model`. Column name "metadata" collides with
     # `Base.metadata`, so it is exposed as `event_metadata` in Python, same
     # pattern as `ImportantFact.fact_metadata`.
-    event_metadata: Mapped[dict] = mapped_column(
+    event_metadata: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
     )
 

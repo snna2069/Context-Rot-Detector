@@ -50,6 +50,13 @@ def test_analyze_session_persists_and_returns_detected_contradiction(
     assert 0.0 < event["confidence"] <= 0.85
     assert len(event["related_message_ids"]) == 2
     assert len(event["evidence"]) == 2
+    source_by_id = {
+        message["id"]: message["content"]
+        for message in client.get(f"/sessions/{session_id}/messages").json()
+    }
+    for citation in event["evidence"]:
+        assert citation["message_id"] in source_by_id
+        assert citation["excerpt"] in source_by_id[citation["message_id"]]
     # Deterministic detectors also attach useful contextual metadata (e.g.
     # `external_verification_available`) -- it must be exposed, not lost.
     assert event["metadata"]["external_verification_available"] is False
@@ -97,3 +104,17 @@ def test_detection_events_and_health_scores_empty_before_analysis(
     scores_response = client.get(f"/sessions/{session_id}/health-scores")
     assert scores_response.status_code == 200
     assert scores_response.json() == []
+
+
+def test_analysis_idempotency_key_replays_the_same_run(client: TestClient) -> None:
+    session_id = _create_session(client)
+    _add_message(client, session_id, "user", "Check this session.")
+    headers = {"Idempotency-Key": "retryable-analysis-request"}
+
+    first = client.post(f"/v1/sessions/{session_id}/analyze", headers=headers)
+    replay = client.post(f"/v1/sessions/{session_id}/analyze", headers=headers)
+    runs = client.get(f"/sessions/{session_id}/analysis-runs").json()
+
+    assert first.status_code == replay.status_code == 201
+    assert first.json()["analysis_run"]["id"] == replay.json()["analysis_run"]["id"]
+    assert len(runs) == 1

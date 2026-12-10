@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import re
 
-from app.analysis.context import SessionContext
+from app.analysis.context import MessageView, SessionContext
 from app.analysis.signals import Evidence, Signal
 from app.models import DetectionSeverity, DetectionType, MessageRole
 
@@ -73,7 +73,7 @@ class InstructionDriftDetector:
 
     def detect(self, context: SessionContext) -> list[Signal]:
         signals: list[Signal] = []
-        directives: list[tuple] = []
+        directives: list[tuple[MessageView, str]] = []
 
         for message in context.messages:
             if message.role not in DIRECTIVE_ROLES:

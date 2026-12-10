@@ -14,6 +14,18 @@ from app.schemas.common import (
 
 
 class ToolCallCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "tool_name": "read_file",
+                    "call_index": 0,
+                    "arguments": {"path": "src/main.py"},
+                }
+            ]
+        }
+    )
+
     tool_name: str = Field(min_length=1, max_length=200)
     call_index: int | None = Field(default=None, ge=0)
     arguments: dict[str, Any] = Field(default_factory=dict)

@@ -2,6 +2,11 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 
+[tool.mypy]
+files = ["app"]
+python_version = "3.13"
+strict = true
+
 [tool.ruff]
 line-length = 88
 target-version = "py313"

@@ -12,6 +12,12 @@ from app.schemas.common import MAX_METADATA_BYTES, ensure_json_payload_within_li
 
 
 class AgentSessionCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"name": "customer-support-session", "session_metadata": {}}]
+        }
+    )
+
     name: str = Field(min_length=1, max_length=200)
     started_at: datetime | None = None
     session_metadata: dict[str, Any] = Field(default_factory=dict)

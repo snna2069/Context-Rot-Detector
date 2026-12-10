@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session as DBSession
 
 from app.auth import require_api_key
@@ -12,6 +12,7 @@ from app.schemas.analysis import (
     ContextHealthScoreRead,
     DetectionEventRead,
     HealthChangeExplanationRead,
+    HealthTrendPointRead,
     HealthTrendRead,
 )
 from app.services import analysis as analysis_service
@@ -23,9 +24,23 @@ router = APIRouter(
 
 @router.post("/{session_id}/analyze", response_model=AnalysisRunResult, status_code=201)
 def analyze_session(
-    session_id: str, db: DBSession = Depends(get_db)
+    session_id: str,
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+        description="Optional key that makes analysis retries return the same run.",
+    ),
+    db: DBSession = Depends(get_db),
 ) -> AnalysisRunResult:
-    run = analysis_service.run_analysis(db, session_id)
+    if idempotency_key is not None:
+        idempotency_key = idempotency_key.strip()
+        if not idempotency_key:
+            raise HTTPException(
+                status_code=400, detail="Idempotency-Key cannot be blank."
+            )
+    run = analysis_service.run_analysis(db, session_id, idempotency_key=idempotency_key)
     health_score = run.health_scores[0] if run.health_scores else None
     return AnalysisRunResult(
         analysis_run=AnalysisRunRead.model_validate(run),
@@ -129,11 +144,11 @@ def get_health_trend(
         is_degrading_with_length=trend.is_degrading_with_length,
         summary=trend.summary,
         points=[
-            {
-                "measured_at": p.measured_at,
-                "overall_score": p.overall_score,
-                "context_length": p.context_length,
-            }
+            HealthTrendPointRead(
+                measured_at=p.measured_at,
+                overall_score=p.overall_score,
+                context_length=p.context_length,
+            )
             for p in trend.points
         ],
         explanation=HealthChangeExplanationRead(

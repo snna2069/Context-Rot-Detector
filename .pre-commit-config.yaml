@@ -1,0 +1,23 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff check
+        entry: python -m ruff check backend
+        language: system
+        pass_filenames: false
+      - id: ruff-format
+        name: Ruff format check
+        entry: python -m ruff format --check backend
+        language: system
+        pass_filenames: false
+      - id: mypy-strict
+        name: Mypy strict
+        entry: mypy --strict --config-file backend/pyproject.toml
+        language: system
+        pass_filenames: false
+      - id: frontend-eslint
+        name: Frontend ESLint
+        entry: npm run lint --prefix frontend
+        language: system
+        pass_filenames: false

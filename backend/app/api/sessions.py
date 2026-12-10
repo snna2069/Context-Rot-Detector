@@ -7,7 +7,7 @@ from app.auth import require_api_key
 from app.database import get_db
 from app.schemas.messages import MessageCreate, MessageRead
 from app.schemas.sessions import AgentSessionCreate, AgentSessionRead
-from app.schemas.timeline import SessionTimelineResponse
+from app.schemas.timeline import MessageTimelineEntry, SessionTimelineResponse
 from app.schemas.tool_calls import ToolCallCreate, ToolCallRead
 from app.schemas.tool_results import ToolResultCreate, ToolResultRead
 from app.services import ingestion
@@ -102,5 +102,5 @@ def get_timeline(
     )
     return SessionTimelineResponse(
         session=AgentSessionRead.model_validate(session),
-        messages=messages,
+        messages=[MessageTimelineEntry.model_validate(message) for message in messages],
     )

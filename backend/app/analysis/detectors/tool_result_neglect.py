@@ -46,7 +46,12 @@ from __future__ import annotations
 
 import json
 
-from app.analysis.context import SessionContext, ToolCallView
+from app.analysis.context import (
+    MessageView,
+    SessionContext,
+    ToolCallView,
+    ToolResultView,
+)
 from app.analysis.signals import Evidence, Signal
 from app.analysis.text_utils import content_words, jaccard_similarity
 from app.models import DetectionSeverity, DetectionType, MessageRole
@@ -78,11 +83,12 @@ class ToolResultNeglectDetector:
             for message in messages
             if message.role == MessageRole.ASSISTANT
         }
-        result_words_by_tool_result = {}
+        result_words_by_tool_result: dict[str, set[str]] = {}
 
         for i, message in enumerate(messages):
             for tool_call in message.tool_calls:
-                if tool_call.result is None:
+                tool_result = tool_call.result
+                if tool_result is None:
                     continue
                 follow_up = messages[i + 1 : i + 1 + LOOKAHEAD_MESSAGES]
                 assistant_follow_up = [
@@ -91,7 +97,7 @@ class ToolResultNeglectDetector:
                 if not assistant_follow_up:
                     continue
 
-                if tool_call.result.is_error:
+                if tool_result.is_error:
                     acknowledged = any(
                         keyword in m.content.lower()
                         for m in assistant_follow_up
@@ -101,6 +107,7 @@ class ToolResultNeglectDetector:
                         signals.append(
                             self._signal(
                                 tool_call,
+                                tool_result,
                                 message,
                                 assistant_follow_up[0],
                                 confidence=UNACKNOWLEDGED_ERROR_CONFIDENCE,
@@ -110,8 +117,8 @@ class ToolResultNeglectDetector:
                     continue
 
                 result_words = result_words_by_tool_result.setdefault(
-                    tool_call.result.id,
-                    content_words(json.dumps(tool_call.result.output, default=str)),
+                    tool_result.id,
+                    content_words(json.dumps(tool_result.output, default=str)),
                 )
                 if not result_words:
                     continue
@@ -124,6 +131,7 @@ class ToolResultNeglectDetector:
                     signals.append(
                         self._signal(
                             tool_call,
+                            tool_result,
                             message,
                             assistant_follow_up[0],
                             confidence=UNREFERENCED_CONFIDENCE,
@@ -135,8 +143,9 @@ class ToolResultNeglectDetector:
     def _signal(
         self,
         tool_call: ToolCallView,
-        calling_message,
-        next_assistant_message,
+        tool_result: ToolResultView,
+        calling_message: MessageView,
+        next_assistant_message: MessageView,
         confidence: float,
         reason: str,
     ) -> Signal:
@@ -153,7 +162,7 @@ class ToolResultNeglectDetector:
             ),
             evidence=(
                 Evidence(tool_call_id=tool_call.id, role="tool_call"),
-                Evidence(tool_result_id=tool_call.result.id, role="tool_result"),
+                Evidence(tool_result_id=tool_result.id, role="tool_result"),
                 Evidence(
                     message_id=next_assistant_message.id,
                     excerpt=next_assistant_message.content[:200],
