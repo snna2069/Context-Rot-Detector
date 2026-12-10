@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### CI container build reliability
+
+- Remove the `next/font/google` build-time download so Docker builds do not
+  depend on outbound access to Google Fonts; use system font stacks instead.
+
 ### Phase 3: trace import vertical slice
 
 - Add atomic backend imports for normalized JSONL and OpenAI message-array
