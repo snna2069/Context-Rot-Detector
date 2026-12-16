@@ -1,10 +1,15 @@
 import { getSessionTimeline } from "@/lib/api/sessions";
-import { getAnalysisStatus } from "@/lib/api/analysis";
+import {
+  getAnalysisStatus,
+  listDetectionEvents,
+} from "@/lib/api/analysis";
 import { orNotFound } from "@/lib/api/client";
 import { AnalysisIntegrityNotice } from "@/components/AnalysisIntegrityNotice";
 import { EmptyState } from "@/components/EmptyState";
+import { TurnEvidenceHeatmap } from "@/components/TurnEvidenceHeatmap";
 import { formatTimestamp } from "@/lib/format";
 import { CpuIcon, TerminalIcon, UserIcon, WrenchIcon } from "@/components/icons";
+import { findingsByMessage } from "@/lib/evidence/turn-findings";
 import type { MessageTimelineEntry, ToolCallTimelineEntry } from "@/lib/api/types";
 import type { ComponentType, SVGProps } from "react";
 
@@ -67,9 +72,10 @@ export default async function SessionTimelinePage({
   params,
 }: PageProps<"/sessions/[sessionId]">) {
   const { sessionId } = await params;
-  const [timeline, status] = await Promise.all([
+  const [timeline, status, events] = await Promise.all([
     orNotFound(getSessionTimeline(sessionId)),
     orNotFound(getAnalysisStatus(sessionId)),
+    orNotFound(listDetectionEvents(sessionId)),
   ]);
 
   if (timeline.messages.length === 0) {
@@ -84,6 +90,12 @@ export default async function SessionTimelinePage({
   return (
     <div className="space-y-6">
       <AnalysisIntegrityNotice status={status} />
+      <TurnEvidenceHeatmap
+        sessionId={sessionId}
+        messages={timeline.messages}
+        findingsByMessage={findingsByMessage(timeline.messages, events)}
+        hasBeenAnalyzed={status.has_been_analyzed}
+      />
       <ol className="relative space-y-4 before:absolute before:left-[19px] before:top-2 before:h-[calc(100%-1rem)] before:w-px before:bg-slate-200 sm:before:left-[19px]">
       {timeline.messages.map((message) => {
         const Icon = roleIcons[message.role];

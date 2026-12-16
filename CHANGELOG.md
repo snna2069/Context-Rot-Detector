@@ -9,7 +9,9 @@
 - Match normalized Unicode/whitespace excerpts while preserving source offsets;
   show explicit states for unavailable sources and unmappable spans.
 - Bound event-detail timeline lookup to 1,000 messages.
-- Validation: focused viewer/matching tests, full frontend tests, ESLint,
+- Add per-turn markers linked to verified findings that cite a message, tool
+  call, or tool result. Neutral markers are explicitly not a clean result.
+- Validation: focused evidence and heatmap tests, full frontend tests, ESLint,
   TypeScript, and production build passed.
 
 ### CI container build reliability

@@ -765,6 +765,17 @@ evidence source outside that window is explicitly shown as unavailable rather
 than represented as a citation match. This is an incremental Phase 4 UI
 slice, not completion of the responsive/a11y/E2E requirements.
 
+### 8.7 Per-turn finding references
+
+The session timeline includes a bounded marker for each loaded turn. A marker
+is colored by the highest severity of verified detection events that cite the
+message, its tool call, or its tool result, and links to that event. Neutral
+markers mean only that no verified finding references that turn; they are
+never presented as `NOT_DETECTED` or as a healthy score. The panel states
+whether analysis has run and relies on the existing analysis-integrity notice
+for stale or partial runs. It is an evidence-reference heatmap, not a
+per-message severity prediction or rot score.
+
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same
 segment's own `not-found.tsx`, because the layout wraps everything in its

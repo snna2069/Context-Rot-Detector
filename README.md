@@ -301,7 +301,9 @@ not available yet:
   and visual regression suites; generated benchmark metrics, paper, hero GIF,
   release metadata, and a deployment Helm chart. Detection-event details
   include a side-by-side evidence/source view with matched spans highlighted
-  when the source is available in the loaded timeline.
+  when the source is available in the loaded timeline. The session timeline
+  also shows per-turn markers for verified findings that cite each turn;
+  neutral markers are not treated as healthy or measured outcomes.
 - **Production hardening:** formal OWASP review, dependency/container scans,
   CodeQL, SBOM, secrets scanning, measured load-test targets, backup/restore
   procedures, and query-plan validation on large production datasets.
