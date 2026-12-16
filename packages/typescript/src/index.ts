@@ -24,24 +24,28 @@ export interface AnalysisResult {
 }
 
 export class ContextRotApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
     this.name = "ContextRotApiError";
+    this.status = status;
   }
 }
 
 export class ContextRotClient {
   private readonly baseUrl: string;
+  private readonly apiKey?: string;
+  private readonly fetcher: typeof fetch;
 
   constructor(
     baseUrl = "http://localhost:8000",
-    private readonly apiKey?: string,
-    private readonly fetcher: typeof fetch = fetch,
+    apiKey?: string,
+    fetcher: typeof fetch = fetch,
   ) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.apiKey = apiKey;
+    this.fetcher = fetcher;
   }
 
   async importTrace(input: {

@@ -47,16 +47,16 @@ const roleIcons: Record<MessageTimelineEntry["role"], ComponentType<SVGProps<SVG
 
 function ToolCallCard({ toolCall }: { toolCall: ToolCallTimelineEntry }) {
   return (
-    <div className="ml-1 mt-2 rounded-lg border border-slate-200 bg-slate-900/95 px-3 py-2 font-mono text-xs text-slate-100 shadow-inner">
-      <div className="flex items-center gap-1.5 text-emerald-300">
-        <WrenchIcon className="h-3.5 w-3.5" />
-        <span className="font-medium">
+    <div className="ml-1 mt-2 min-w-0 rounded-lg border border-slate-200 bg-slate-900/95 px-3 py-2 font-mono text-xs text-slate-100 shadow-inner">
+      <div className="flex min-w-0 items-start gap-1.5 text-emerald-300">
+        <WrenchIcon className="mt-0.5 h-3.5 w-3.5 flex-none" />
+        <span className="min-w-0 break-all font-medium">
           {toolCall.tool_name}({JSON.stringify(toolCall.arguments)})
         </span>
       </div>
       {toolCall.result ? (
         <div
-          className={`mt-1.5 border-t border-slate-700/60 pt-1.5 ${toolCall.result.is_error ? "text-red-300" : "text-slate-300"}`}
+          className={`mt-1.5 min-w-0 break-all border-t border-slate-700/60 pt-1.5 ${toolCall.result.is_error ? "text-red-300" : "text-slate-300"}`}
         >
           {toolCall.result.is_error ? "✗ error: " : "✓ result: "}
           {JSON.stringify(toolCall.result.output)}
@@ -100,16 +100,16 @@ export default async function SessionTimelinePage({
       {timeline.messages.map((message) => {
         const Icon = roleIcons[message.role];
         return (
-          <li key={message.id} className="relative flex gap-3 pl-0">
+          <li key={message.id} className="relative flex min-w-0 gap-3 pl-0">
             <span
               className={`relative z-10 mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-full text-white shadow-sm ${roleAvatarClasses[message.role]}`}
             >
               <Icon className="h-4 w-4" strokeWidth={1.8} />
             </span>
             <div
-              className={`flex-1 rounded-lg border px-4 py-3 shadow-sm transition hover:shadow ${roleColorClasses[message.role]}`}
+              className={`min-w-0 flex-1 rounded-lg border px-4 py-3 shadow-sm transition hover:shadow ${roleColorClasses[message.role]}`}
             >
-              <div className="flex items-center justify-between gap-4 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-600">
                 <span className="font-semibold uppercase tracking-wide">
                   {roleLabels[message.role]}
                 </span>
@@ -117,7 +117,7 @@ export default async function SessionTimelinePage({
                   #{message.sequence_number} · {formatTimestamp(message.created_at)}
                 </span>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-800">
                 {message.content}
               </p>
               {message.tool_calls.map((toolCall) => (

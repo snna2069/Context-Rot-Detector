@@ -72,6 +72,10 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test
+      - name: Test TypeScript SDK
+        run: npm --prefix ../packages/typescript test
+      - name: Typecheck TypeScript SDK
+        run: npx tsc --noEmit -p ../packages/typescript/tsconfig.json
       - name: Build
         run: npm run build
 
@@ -95,3 +99,52 @@ jobs:
           done
           docker logs crd-ci-frontend
           exit 1
+
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      CRD_BACKEND_PORT: "18000"
+      CRD_FRONTEND_PORT: "13000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Start application
+        run: docker compose -p crd-e2e up --build --detach
+      - name: Wait for the application
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error http://localhost:13000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -p crd-e2e logs
+          exit 1
+      - name: Seed browser-test data
+        run: docker compose -p crd-e2e exec --no-TTY backend python -m app.seed
+      - name: Run browser and accessibility tests
+        id: playwright
+        working-directory: frontend
+        env:
+          CI: "true"
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:13000
+        run: npm run test:e2e
+      - name: Upload Playwright results
+        if: failure() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: frontend/test-results/
+      - name: Stop application
+        if: always()
+        run: docker compose -p crd-e2e down --volumes

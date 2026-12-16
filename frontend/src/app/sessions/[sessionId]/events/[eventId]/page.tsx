@@ -103,7 +103,7 @@ export default async function DetectionEventDetailPage({
             </>
           ) : null}
         </div>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-slate-600">
           Detected {formatTimestamp(event.timestamp)} · Confidence{" "}
           {formatScorePercent(event.confidence)}
         </p>
@@ -181,7 +181,7 @@ export default async function DetectionEventDetailPage({
                   key={messageId}
                   className="rounded-md border border-slate-200 p-3 text-sm"
                 >
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-slate-600">
                     {message
                       ? `#${message.sequence_number} · ${message.role}`
                       : messageId}

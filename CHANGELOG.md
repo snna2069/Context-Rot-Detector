@@ -11,8 +11,16 @@
 - Bound event-detail timeline lookup to 1,000 messages.
 - Add per-turn markers linked to verified findings that cite a message, tool
   call, or tool result. Neutral markers are explicitly not a clean result.
+- Add a Chromium Playwright suite against Compose-seeded data, axe checks for
+  serious/critical violations, browser error/network monitoring, and
+  horizontal-overflow checks at 360px, 768px, and 1920px.
 - Validation: focused evidence and heatmap tests, full frontend tests, ESLint,
-  TypeScript, and production build passed.
+  frontend/SDK TypeScript checks, SDK unit tests, production build, and the
+  Compose-backed Playwright suite (2 passed) passed. Browser checks caught and
+  fixed narrow-screen overflow from long tool payloads and small-text contrast
+  failures on timeline and finding details.
+- Move TypeScript SDK tests into the SDK package's Node test runner so the
+  frontend container build does not depend on files outside its build context.
 
 ### CI container build reliability
 

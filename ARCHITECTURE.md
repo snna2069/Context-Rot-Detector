@@ -776,6 +776,17 @@ whether analysis has run and relies on the existing analysis-integrity notice
 for stale or partial runs. It is an evidence-reference heatmap, not a
 per-message severity prediction or rot score.
 
+### 8.8 Browser validation foundation
+
+The frontend has a Playwright Chromium suite run against the Docker Compose
+application with the backend's seeded sample session. It checks the
+turn-marker-to-event-to-highlighted-tool-result journey, captures browser
+console/network failures, runs axe-core for serious/critical violations, and
+checks horizontal overflow at representative phone, tablet, and desktop
+widths. This is the first Phase 4 browser-validation slice; authentication
+failure, API outage, keyboard-only workflows, visual snapshots, and Lighthouse
+budgets remain unimplemented.
+
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same
 segment's own `not-found.tsx`, because the layout wraps everything in its

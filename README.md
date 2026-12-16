@@ -141,6 +141,38 @@ npm run build
 npm test
 ```
 
+Browser tests run against the Docker Compose app and seeded sample session.
+The CI job builds and starts the stack, seeds it, then runs the Chromium
+Playwright journey and serious/critical axe checks:
+
+```powershell
+$env:CRD_BACKEND_PORT = "18000"
+$env:CRD_FRONTEND_PORT = "13000"
+docker compose -p crd-e2e up --build -d
+docker compose -p crd-e2e exec -T backend python -m app.seed
+Set-Location frontend
+$env:PLAYWRIGHT_BASE_URL = "http://localhost:13000"
+npx playwright install chromium
+npm run test:e2e
+Set-Location ..
+docker compose -p crd-e2e down --volumes
+Remove-Item Env:CRD_BACKEND_PORT, Env:CRD_FRONTEND_PORT, Env:PLAYWRIGHT_BASE_URL
+```
+
+This initial browser suite covers navigation from a cited turn to its
+highlighted source, the seeded session's accessibility state, and horizontal
+overflow at 360px, 768px, and 1920px. It is not yet a substitute for the
+remaining upload/auth/API-failure, keyboard-only, visual-regression, or
+Lighthouse scenarios in the product roadmap.
+
+The TypeScript SDK has an independent test and typecheck command:
+
+```powershell
+npm --prefix packages/typescript test
+Set-Location frontend
+npx tsc --noEmit -p ..\packages\typescript\tsconfig.json
+```
+
 `npm test` runs the Vitest suite for the pure formatting/presentation
 helpers in `src/lib/format` and for the API client and response
 validators in `src/lib/api`.
@@ -297,9 +329,11 @@ not available yet:
   individual-session API, projects, scoped API keys, RBAC, audit log, and
   OIDC/SSO.
 - **Product UI and release assets:** dedicated detector catalog, compare,
-  alert, settings, onboarding, and reports pages; Playwright/axe/Lighthouse
-  and visual regression suites; generated benchmark metrics, paper, hero GIF,
-  release metadata, and a deployment Helm chart. Detection-event details
+  alert, settings, onboarding, and reports pages; complete Playwright/axe
+  coverage beyond the initial seeded journey, keyboard-only and API-failure
+  workflows, visual-regression snapshots, and Lighthouse budgets; generated
+  benchmark metrics, paper, hero GIF, release metadata, and a deployment Helm
+  chart. Detection-event details
   include a side-by-side evidence/source view with matched spans highlighted
   when the source is available in the loaded timeline. The session timeline
   also shows per-turn markers for verified findings that cite each turn;

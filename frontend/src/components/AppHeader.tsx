@@ -13,7 +13,7 @@ export function AppHeader() {
             <span className="text-sm font-semibold tracking-tight text-slate-900">
               Context Rot Detector
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-slate-500">
               Evidence before conclusions
             </span>
           </span>

@@ -16,6 +16,8 @@ backend/.ruff_cache/
 frontend/node_modules/
 frontend/.next/
 frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
 
 # Local evaluation output
 backend/evaluation-report.json
