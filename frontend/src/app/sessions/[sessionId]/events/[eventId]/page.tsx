@@ -4,6 +4,10 @@ import { listDetectionEvents } from "@/lib/api/analysis";
 import { getSessionTimeline } from "@/lib/api/sessions";
 import { orNotFound } from "@/lib/api/client";
 import { SeverityBadge } from "@/components/SeverityBadge";
+import {
+  EvidenceSourceViewer,
+  type EvidenceSource,
+} from "@/components/EvidenceSourceViewer";
 import { NotVerifiedTag } from "@/components/NotVerifiedTag";
 import { detectionTypeLabel } from "@/components/DetectionEventCard";
 import { ArrowLeftIcon, ChatBubbleIcon, InformationCircleIcon, ListIcon } from "@/components/icons";
@@ -25,7 +29,7 @@ export default async function DetectionEventDetailPage({
   const { sessionId, eventId } = await params;
   const [events, timeline] = await Promise.all([
     orNotFound(listDetectionEvents(sessionId)),
-    orNotFound(getSessionTimeline(sessionId)),
+    orNotFound(getSessionTimeline(sessionId, { limit: 1000, offset: 0 })),
   ]);
 
   const event = events.find((e) => e.id === eventId);
@@ -36,6 +40,28 @@ export default async function DetectionEventDetailPage({
   const messagesById = new Map<string, MessageTimelineEntry>(
     timeline.messages.map((m) => [m.id, m]),
   );
+  const evidenceSources = new Map<string, EvidenceSource>();
+  for (const message of timeline.messages) {
+    evidenceSources.set(`message:${message.id}`, {
+      label: `Message #${message.sequence_number} · ${message.role}`,
+      text: message.content,
+    });
+    for (const toolCall of message.tool_calls) {
+      evidenceSources.set(`tool_call:${toolCall.id}`, {
+        label: `Tool call · ${toolCall.tool_name}`,
+        text: stableJsonStringify({
+          tool_name: toolCall.tool_name,
+          arguments: toolCall.arguments,
+        }),
+      });
+      if (toolCall.result) {
+        evidenceSources.set(`tool_result:${toolCall.result.id}`, {
+          label: `Tool result · ${toolCall.tool_name}`,
+          text: stableJsonStringify(toolCall.result.output),
+        });
+      }
+    }
+  }
 
   const classification = event.metadata["classification"];
   const externalVerification = event.metadata["external_verification_available"];
@@ -114,11 +140,23 @@ export default async function DetectionEventDetailPage({
                 <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
                   {evidence.evidence_role}
                 </div>
-                {evidence.excerpt ? (
-                  <p className="mt-1 whitespace-pre-wrap text-slate-700">
-                    {evidence.excerpt}
-                  </p>
-                ) : null}
+                <EvidenceSourceViewer
+                  excerpt={evidence.excerpt}
+                  source={
+                    evidence.message_id
+                      ? evidenceSources.get(`message:${evidence.message_id}`) ??
+                        null
+                      : evidence.tool_call_id
+                        ? evidenceSources.get(
+                            `tool_call:${evidence.tool_call_id}`,
+                          ) ?? null
+                        : evidence.tool_result_id
+                          ? evidenceSources.get(
+                              `tool_result:${evidence.tool_result_id}`,
+                            ) ?? null
+                          : null
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -128,7 +166,7 @@ export default async function DetectionEventDetailPage({
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="inline-flex items-center gap-2 font-medium text-slate-900">
           <ChatBubbleIcon className="h-4 w-4 text-indigo-500" />
-          Source messages
+          Related messages
         </h2>
         {event.related_message_ids.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">
@@ -173,4 +211,23 @@ export default async function DetectionEventDetailPage({
       ) : null}
     </div>
   );
+}
+
+function stableJsonStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value) ?? "null";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJsonStringify).join(", ")}]`;
+  }
+
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entryValue]) => entryValue !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+  return `{${entries
+    .map(
+      ([key, entryValue]) =>
+        `${JSON.stringify(key)}: ${stableJsonStringify(entryValue)}`,
+    )
+    .join(", ")}}`;
 }

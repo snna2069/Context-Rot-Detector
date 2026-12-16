@@ -16,6 +16,9 @@ export function getSession(sessionId: string): Promise<AgentSession> {
 
 export function getSessionTimeline(
   sessionId: string,
+  params?: { limit?: number; offset?: number },
 ): Promise<SessionTimelineResponse> {
-  return apiFetch<SessionTimelineResponse>(`/sessions/${sessionId}/timeline`);
+  return apiFetch<SessionTimelineResponse>(`/sessions/${sessionId}/timeline`, {
+    query: { limit: params?.limit, offset: params?.offset },
+  });
 }

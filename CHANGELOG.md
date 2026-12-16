@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Phase 4: evidence source viewer
+
+- Resolve event evidence to stored messages, tool calls, or tool results and
+  show citations beside the source with matched spans highlighted.
+- Match normalized Unicode/whitespace excerpts while preserving source offsets;
+  show explicit states for unavailable sources and unmappable spans.
+- Bound event-detail timeline lookup to 1,000 messages.
+- Validation: focused viewer/matching tests, full frontend tests, ESLint,
+  TypeScript, and production build passed.
+
 ### CI container build reliability
 
 - Remove the `next/font/google` build-time download so Docker builds do not

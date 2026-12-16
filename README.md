@@ -299,7 +299,9 @@ not available yet:
 - **Product UI and release assets:** dedicated detector catalog, compare,
   alert, settings, onboarding, and reports pages; Playwright/axe/Lighthouse
   and visual regression suites; generated benchmark metrics, paper, hero GIF,
-  release metadata, and a deployment Helm chart.
+  release metadata, and a deployment Helm chart. Detection-event details
+  include a side-by-side evidence/source view with matched spans highlighted
+  when the source is available in the loaded timeline.
 - **Production hardening:** formal OWASP review, dependency/container scans,
   CodeQL, SBOM, secrets scanning, measured load-test targets, backup/restore
   procedures, and query-plan validation on large production datasets.

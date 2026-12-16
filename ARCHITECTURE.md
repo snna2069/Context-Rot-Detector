@@ -753,6 +753,18 @@ consistently regardless of which fetch notices it first. `orNotFound()`
 (`src/lib/api/client.ts`) wraps a promise and converts a 404 `ApiError` into
 Next's `notFound()`.
 
+### 8.6 Evidence-to-source view
+
+The detection-event detail page resolves each evidence record by its message,
+tool-call, or tool-result identifier and renders the cited excerpt beside a
+bounded window of its stored source. The UI applies NFKC, whitespace folding,
+and lowercase matching while retaining source offsets; it highlights only
+when it can map the excerpt to the source, otherwise it reports that it could
+not map the span. Timeline retrieval is capped at 1,000 messages, so an
+evidence source outside that window is explicitly shown as unavailable rather
+than represented as a citation match. This is an incremental Phase 4 UI
+slice, not completion of the responsive/a11y/E2E requirements.
+
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same
 segment's own `not-found.tsx`, because the layout wraps everything in its
