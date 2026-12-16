@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session as DBSession
 
 from app.auth import require_api_key
@@ -12,7 +12,7 @@ from app.schemas.timeline import MessageTimelineEntry, SessionTimelineResponse
 from app.schemas.tool_calls import ToolCallCreate, ToolCallRead
 from app.schemas.tool_results import ToolResultCreate, ToolResultRead
 from app.schemas.trace_import import TraceImportRequest, TraceImportResponse
-from app.services import ingestion, trace_import
+from app.services import ingestion, session_export, trace_import
 
 router = APIRouter(
     prefix="/sessions", tags=["sessions"], dependencies=[Depends(require_api_key)]
@@ -58,6 +58,30 @@ def list_sessions(
 def get_session(session_id: str, db: DBSession = Depends(get_db)) -> AgentSessionRead:
     session = ingestion.get_session(db, session_id)
     return AgentSessionRead.model_validate(session)
+
+
+@router.get("/{session_id}/export")
+def export_session_data(
+    session_id: str,
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+    db: DBSession = Depends(get_db),
+) -> Response:
+    try:
+        content, media_type, filename = session_export.export_session(
+            db, session_id, format
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.delete("/{session_id}", status_code=204)
+def delete_session_data(session_id: str, db: DBSession = Depends(get_db)) -> None:
+    session_export.delete_session(db, session_id)
 
 
 @router.post("/{session_id}/messages", response_model=MessageRead, status_code=201)

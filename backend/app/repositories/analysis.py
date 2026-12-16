@@ -83,7 +83,7 @@ def get_run_by_idempotency_key(
 
 
 def list_runs_by_session(
-    db: DBSession, session_id: str, *, limit: int = 50
+    db: DBSession, session_id: str, *, limit: int | None = 50
 ) -> list[AnalysisRun]:
     """Most recent analysis runs for a session, newest first.
 
@@ -94,8 +94,9 @@ def list_runs_by_session(
         select(AnalysisRun)
         .where(AnalysisRun.session_id == session_id)
         .order_by(AnalysisRun.created_at.desc())
-        .limit(limit)
     )
+    if limit is not None:
+        stmt = stmt.limit(limit)
     return list(db.scalars(stmt))
 
 

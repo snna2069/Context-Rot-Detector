@@ -19,6 +19,23 @@
   ESLint, TypeScript, and production build passed. Compose import/readback
   smoke test created and then removed its temporary session.
 
+### Phase 3: SDKs and CLI
+
+- Add a standard-library-only Python SDK and `crd analyze` CLI with JSON,
+  Markdown, and SARIF output plus conservative `--fail-under` handling.
+- Add a dependency-free TypeScript SDK package with API key support.
+
+### Phase 3: session export and deletion
+
+- Add authenticated JSON/CSV session exports, including verified findings
+  only in JSON and spreadsheet-formula escaping in CSV.
+- Add session deletion using the existing database cascade relationships.
+- Enforce an export limit of 10,000 messages per session.
+- Validation: SQLite backend suite (249 passed, 6 PostgreSQL-only skips) and
+  PostgreSQL backend suite (255 passed), strict Mypy, Ruff, frontend
+  lint/typecheck/Vitest/production build, Python package tests, and Python
+  wheel build passed.
+
 ### CI container smoke test
 
 - Disable Next.js telemetry in the production image.

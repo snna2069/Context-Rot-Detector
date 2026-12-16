@@ -925,5 +925,15 @@ discarded. Import limits, schemas, and examples are documented in
 [`docs/trace-import.md`](./docs/trace-import.md).
 
 This is not completion of Phase 3: OTLP/GenAI, Anthropic, framework/export,
-MCP, SDK, CLI, real-time, alerts, remediation, privacy, team, and reporting
-features remain unimplemented.
+MCP, real-time, alerts, remediation, privacy, team, and reporting features
+remain unimplemented. Python and TypeScript SDKs plus a CLI now exist under
+`packages/`; they cover import of supported trace shapes and analysis, not
+automatic local detection or every provider/framework format.
+
+A follow-up Phase 3 slice provides authenticated per-session JSON and CSV
+downloads and session deletion. JSON exports include messages, tool
+interactions, analysis runs, verified detection events, and health scores;
+CSV exports contain message-level rows and escape spreadsheet formula
+prefixes. Export is capped at 10,000 messages, and deletion uses the existing
+session ORM cascades. These endpoints are not a substitute for retention
+policies, bulk account-level erasure, or comprehensive report exports.

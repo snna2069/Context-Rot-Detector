@@ -1,0 +1,2 @@
+[console_scripts]
+crd = crd.cli:main

@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+src/context_rot_detector.egg-info/PKG-INFO
+src/context_rot_detector.egg-info/SOURCES.txt
+src/context_rot_detector.egg-info/dependency_links.txt
+src/context_rot_detector.egg-info/entry_points.txt
+src/context_rot_detector.egg-info/top_level.txt
+src/crd/__init__.py
+src/crd/cli.py
+src/crd/client.py
+tests/test_sdk.py

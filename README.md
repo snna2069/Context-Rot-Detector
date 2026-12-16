@@ -18,7 +18,7 @@ Each analysis run also persists the explicit per-detector states
 Missing input and unavailable semantic providers are reported as
 `UNMEASURED`.
 
-Phases 0-7 are implemented and validated:
+The current implementation includes:
 
 - **Ingestion** -- provider-agnostic APIs for creating sessions and recording
   messages, tool calls, and tool results with validated ordering.
@@ -284,16 +284,18 @@ not available yet:
   annotated public benchmark. Current provider output uses JSON-object mode;
   thresholds are not calibrated against real-world data.
 - **Ingestion and developer tools:** OTLP/GenAI and most provider/framework
-  adapters, tool-call import, Python/TypeScript SDKs, and the `crd` CLI.
+  adapters, tool-call import.
 - **Live operations:** streaming analysis, live rot-score updates, webhook/
   Slack/email alerts, a GitHub CI gate, background jobs/retries/dead letters,
   and production dashboards/metrics.
 - **Investigation and reports:** context repair suggestions, compare mode,
-  cost/token dashboard, shareable HTML/PDF reports, CSV export, and
-  virtualized large-session views.
+  cost/token dashboard, shareable HTML/PDF reports, full analysis-report
+  exports, and virtualized large-session views. Individual-session JSON/CSV
+  export is available through the authenticated API.
 - **Privacy and teams:** PII/secret redaction, local-only model provider,
-  retention controls, user data export/deletion, projects, scoped API keys,
-  RBAC, audit log, and OIDC/SSO.
+  retention controls, bulk/user-level data export/deletion beyond the
+  individual-session API, projects, scoped API keys, RBAC, audit log, and
+  OIDC/SSO.
 - **Product UI and release assets:** dedicated detector catalog, compare,
   alert, settings, onboarding, and reports pages; Playwright/axe/Lighthouse
   and visual regression suites; generated benchmark metrics, paper, hero GIF,
@@ -315,6 +317,21 @@ Additional detector and UI limitations are maintained in
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`AUDIT.md`](./AUDIT.md). Do not
 interpret development-mode counters or the small author-written evaluation
 corpus as production-scale validation.
+
+### SDKs and CLI
+
+The Python SDK and CLI source are in `packages/python`; install locally with
+`python -m pip install ./packages/python`. The TypeScript SDK source is in
+`packages/typescript` and exports `ContextRotClient`. Both use the `/v1`
+session-import and analysis APIs. The CLI supports JSON, Markdown, and SARIF:
+
+```powershell
+crd analyze trace.jsonl --fail-under 70 --format sarif
+```
+
+Set `CRD_API_URL` and `CRD_API_KEY` as appropriate. `--fail-under` exits
+nonzero when a measured score is below threshold and reports unmeasured scores
+as an error rather than treating them as passing.
 
 ## Environment variables
 
