@@ -58,8 +58,20 @@ export function TraceImportPanel() {
         const detail =
           body && typeof body === "object" && "detail" in body
             ? String(body.detail)
-            : `Import failed (${response.status}).`;
-        throw new Error(detail);
+            : "";
+        if (response.status === 401) {
+          throw new Error("Authentication required. Sign in or configure a valid API key.");
+        }
+        if (response.status === 403) {
+          throw new Error("Access denied. This API key does not allow trace imports.");
+        }
+        if (response.status === 429) {
+          throw new Error("Rate limit reached. Wait before retrying the import.");
+        }
+        if (response.status >= 500) {
+          throw new Error("API unavailable. The trace could not be imported; try again shortly.");
+        }
+        throw new Error(detail || `Import failed (${response.status}).`);
       }
       if (
         !body ||
@@ -172,7 +184,7 @@ export function TraceImportPanel() {
           </p>
         ) : null}
         {imported ? (
-          <p role="status" className="text-sm text-emerald-800">
+          <p role="status" aria-label="Import result" className="text-sm text-emerald-800">
             Imported {imported.message_count} messages.{" "}
             <Link
               className="font-semibold underline"

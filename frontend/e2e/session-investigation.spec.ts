@@ -27,7 +27,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async ({ page }) => {
-  expect(browserProblems.get(page) ?? []).toEqual([]);
+  const problems = (browserProblems.get(page) ?? []).filter(
+    (problem) =>
+      !/^HTTP (401|429|503): .*\/api\/imports$/.test(problem) &&
+      !/^console: Failed to load resource:.*(401|429|503)/.test(problem),
+  );
+  expect(problems).toEqual([]);
 });
 
 async function openSeededSession(page: Page) {
@@ -35,7 +40,7 @@ async function openSeededSession(page: Page) {
   const sampleSession = page.getByRole("link", {
     name: "Release checklist review",
     exact: true,
-  });
+  }).first();
   await expect(sampleSession).toBeVisible();
   await sampleSession.click();
   await expect(
@@ -75,6 +80,21 @@ async function expectNoSeriousAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
+async function chooseTraceFile(
+  page: Page,
+  name: string,
+  content: string,
+) {
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Browse files" }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name,
+    mimeType: "application/x-ndjson",
+    buffer: Buffer.from(content),
+  });
+}
+
 test("follows a cited turn to its highlighted tool-result source", async ({
   page,
 }) => {
@@ -102,7 +122,7 @@ test("navigates session views by keyboard and passes serious/critical axe checks
   const sampleSession = page.getByRole("link", {
     name: "Release checklist review",
     exact: true,
-  });
+  }).first();
   await expect(sampleSession).toBeVisible();
   await focusWithKeyboard(page, sampleSession);
   await expect(sampleSession).toBeFocused();
@@ -172,3 +192,94 @@ test("keeps the session timeline within common viewport widths", async ({
     ).toBeLessThanOrEqual(dimensions.clientWidth);
   }
 });
+
+test("captures stable desktop and mobile visual baselines", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Sessions", exact: true }),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(page).toHaveScreenshot("sessions-desktop.png", {
+    fullPage: true,
+  });
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page).toHaveScreenshot("sessions-mobile.png", {
+    fullPage: true,
+  });
+});
+
+test("uploads a trace and shows the imported-session link", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await chooseTraceFile(
+    page,
+    "browser-validation.jsonl",
+      '{"role":"user","content":"Release the service"}\n' +
+        '{"role":"assistant","content":"Migration pending"}\n',
+  );
+  await expect(
+    page.getByRole("button", { name: "Import trace" }),
+  ).toBeEnabled();
+  await page.getByRole("textbox", { name: "Session name" }).fill(
+    "Browser validation trace",
+  );
+  await page.getByRole("button", { name: "Import trace" }).click();
+
+  await expect(page.getByRole("status", { name: "Import result" })).toContainText("Imported 2 messages.");
+  await expect(page.getByRole("link", { name: "Open session" })).toBeVisible();
+});
+
+for (const scenario of [
+  {
+    name: "authentication failure",
+    status: 401,
+    detail: "Authentication required",
+    expected: "Authentication required",
+  },
+  {
+    name: "rate limit",
+    status: 429,
+    detail: "Too many requests",
+    expected: "Rate limit reached",
+  },
+  {
+    name: "API outage",
+    status: 503,
+    detail: "Backend unavailable",
+    expected: "API unavailable",
+  },
+] as const) {
+  test(`renders ${scenario.name} without a green success state`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.route("**/api/imports", async (route) => {
+      await route.fulfill({
+        status: scenario.status,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: scenario.detail }),
+      });
+    });
+    await page.goto("/");
+
+    await chooseTraceFile(
+      page,
+      "failure-test.jsonl",
+      '{"role":"user","content":"hello"}\n',
+    );
+    await expect(
+      page.getByRole("button", { name: "Import trace" }),
+    ).toBeEnabled();
+    await page.getByRole("textbox", { name: "Session name" }).fill(
+      "Failure-state trace",
+    );
+    await page.getByRole("button", { name: "Import trace" }).click();
+
+    await expect(
+      page.getByText(scenario.expected, { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByRole("status", { name: "Import result" })).toHaveCount(0);
+  });
+}

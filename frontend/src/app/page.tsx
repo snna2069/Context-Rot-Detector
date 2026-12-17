@@ -82,7 +82,9 @@ export default async function SessionsListPage() {
                 <th className="px-4 py-3 font-medium">Context health</th>
                 <th className="px-4 py-3 font-medium">Hallucination risk</th>
                 <th className="px-4 py-3 font-medium">Detections</th>
-                <th className="px-4 py-3" />
+                <th id="session-action" scope="col" className="px-4 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -103,7 +105,7 @@ export default async function SessionsListPage() {
                         SAMPLE DATA
                       </span>
                     ) : null}
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-600">
                       {overview.session.id}
                     </div>
                   </td>
@@ -125,7 +127,7 @@ export default async function SessionsListPage() {
                         score={overview.latest_health_score.overall_score}
                       />
                     ) : (
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-600">
                         Not analyzed
                       </span>
                     )}
@@ -138,7 +140,7 @@ export default async function SessionsListPage() {
                         }
                       />
                     ) : (
-                      <span className="text-xs text-slate-400">—</span>
+                      <span className="text-xs text-slate-600">—</span>
                     )}
                     {overview.unsupported_claim_count > 0 ? (
                       <span className="ml-2 text-xs text-slate-500">
@@ -150,7 +152,7 @@ export default async function SessionsListPage() {
                   <td className="px-4 py-3 text-slate-600">
                     {overview.detection_event_count}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td headers="session-action" className="px-4 py-3 text-right">
                     <Link
                       href={`/sessions/${overview.session.id}`}
                       className="inline-flex items-center text-slate-300 transition group-hover:text-indigo-500"

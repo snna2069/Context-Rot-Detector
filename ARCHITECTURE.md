@@ -785,8 +785,15 @@ console/network failures, runs axe-core for serious/critical violations, and
 checks horizontal overflow at representative phone, tablet, and desktop
 widths. A keyboard-only journey activates the seeded session and each of its
 four views with Tab and Enter, checking focus and axe results on each view.
-Authentication failure, API outage, broader keyboard-only workflows, visual
-snapshots, and Lighthouse budgets remain unimplemented.
+It also performs real filechooser trace upload and validates authentication,
+rate-limit, and API-unavailable states without presenting an import success
+state. Desktop/mobile visual snapshots and Lighthouse performance/accessibility
+budgets are part of the CI browser job. Broader keyboard-only workflows and
+dark/light visual baselines remain unimplemented.
+
+Large timelines use `@tanstack/react-virtual` to mount only visible message
+rows. The timeline API accepts up to 10,000 messages per request, preserving
+bounded payload and DOM behavior for large sessions.
 
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same

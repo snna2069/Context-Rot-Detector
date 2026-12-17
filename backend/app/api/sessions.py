@@ -136,7 +136,7 @@ def add_tool_result(
 @router.get("/{session_id}/timeline", response_model=SessionTimelineResponse)
 def get_timeline(
     session_id: str,
-    limit: int = Query(default=500, ge=1, le=1000),
+    limit: int = Query(default=500, ge=1, le=10_000),
     offset: int = Query(default=0, ge=0),
     db: DBSession = Depends(get_db),
 ) -> SessionTimelineResponse:

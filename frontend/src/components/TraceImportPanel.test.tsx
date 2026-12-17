@@ -57,4 +57,35 @@ describe("TraceImportPanel", () => {
     );
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [401, "Authentication required"],
+    [429, "Rate limit reached"],
+    [503, "API unavailable"],
+  ])("renders a non-success state for HTTP %i", async (status, message) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ detail: "Request failed" }), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    render(<TraceImportPanel />);
+
+    const file = new File(
+      ['{"role":"user","content":"hello"}\n'],
+      "trace.jsonl",
+      { type: "application/json" },
+    );
+    fireEvent.change(screen.getByLabelText("Choose trace file"), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Import trace" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(message);
+    });
+    expect(
+      screen.queryByRole("status", { name: "Import result" }),
+    ).not.toBeInTheDocument();
+  });
 });

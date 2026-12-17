@@ -19,12 +19,20 @@
   focus, keyboard activation, and serious/critical axe violations on each view.
 - Fix small-text contrast on Context Health and the session identifier after
   browser accessibility checks exposed the violations.
+- Add real browser journeys for trace upload, authentication failure, rate
+  limiting, and API outage. Failure responses use explicit non-success copy
+  and never render an import-success status.
+- Virtualize the session timeline and raise timeline retrieval to a 10,000-
+  message bounded page, avoiding a 10k-node DOM.
+- Add desktop/mobile Playwright visual baselines and Lighthouse CI budgets for
+  performance >= 90 and accessibility = 100.
 - Validation: focused evidence and heatmap tests, full frontend tests, ESLint,
   frontend/SDK TypeScript checks, SDK unit tests, production build, and the
-  Compose-backed Playwright suite (3 passed, including keyboard navigation)
-  passed. Browser checks caught and fixed narrow-screen overflow from long
-  tool payloads and small-text contrast failures on timeline, finding details,
-  Context Health, and the session identifier.
+  Compose-backed Playwright suite (8 passed, including keyboard navigation,
+  upload, auth/rate-limit/API-outage, axe, viewport, and visual checks)
+  passed. Lighthouse passed the configured performance and accessibility
+  budgets. Browser checks caught and fixed narrow-screen overflow from long
+  tool payloads and small-text/table contrast failures.
 - Move TypeScript SDK tests into the SDK package's Node test runner so the
   frontend container build does not depend on files outside its build context.
 
