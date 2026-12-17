@@ -75,6 +75,9 @@
 - Disable Next.js telemetry in the production image.
 - Add an HTTP smoke test for the built frontend container in the containers
   CI job so a successful image build cannot hide an application startup failure.
+- Add `frontend/public/.gitkeep` so the production Dockerfile can copy the
+  public directory even in a clean clone; this fixes container builds that
+  previously failed because `/app/public` was absent.
 
 ### Phase 2: detection coverage
 

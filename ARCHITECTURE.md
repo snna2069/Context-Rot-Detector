@@ -795,6 +795,10 @@ Large timelines use `@tanstack/react-virtual` to mount only visible message
 rows. The timeline API accepts up to 10,000 messages per request, preserving
 bounded payload and DOM behavior for large sessions.
 
+The frontend production Docker image requires `frontend/public/` to exist
+because the runner stage copies it. A checked-in `.gitkeep` preserves that
+directory in clean clones and prevents Docker build checksum failures.
+
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same
 segment's own `not-found.tsx`, because the layout wraps everything in its

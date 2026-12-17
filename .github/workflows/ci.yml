@@ -87,7 +87,7 @@ jobs:
       - name: Build backend image
         run: docker build -f backend/Dockerfile -t context-rot-detector-backend backend
       - name: Build frontend image
-        run: docker build -f frontend/Dockerfile -t context-rot-detector-frontend frontend
+        run: docker build --progress=plain -f frontend/Dockerfile -t context-rot-detector-frontend frontend
       - name: Smoke test frontend image
         run: |
           docker run --detach --name crd-ci-frontend -p 3100:3000 context-rot-detector-frontend
