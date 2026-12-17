@@ -68,7 +68,7 @@ export default async function SessionHealthPage({
           </span>
         </div>
         <p className="mt-2 text-sm text-slate-600">{trend.summary}</p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-slate-600">
           This trend is a simple linear estimate over recorded checkpoints,
           not a statistically validated forecast.
         </p>
@@ -85,7 +85,7 @@ export default async function SessionHealthPage({
             </h2>
             <ScoreBadge score={latest.overall_score} />
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-600">
             Measured {formatTimestamp(latest.measured_at)}
           </p>
           <div className="mt-4">
@@ -125,7 +125,7 @@ export default async function SessionHealthPage({
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-sm text-slate-400">
+            <p className="mt-4 text-sm text-slate-600">
               No specific contributing signal categories increased since the
               previous checkpoint.
             </p>

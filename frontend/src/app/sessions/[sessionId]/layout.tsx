@@ -33,7 +33,7 @@ export default async function SessionLayout({
               </h1>
               <StatusBadge status={session.status} />
             </div>
-            <p className="mt-1 font-mono text-xs text-slate-400">{session.id}</p>
+            <p className="mt-1 font-mono text-xs text-slate-600">{session.id}</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-slate-600">
               <ClockIcon className="h-4 w-4 text-slate-400" />
               Duration: {formatDuration(session.started_at, session.ended_at)}

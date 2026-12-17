@@ -43,6 +43,20 @@ async function openSeededSession(page: Page) {
   ).toBeVisible();
 }
 
+async function focusWithKeyboard(
+  page: Page,
+  locator: ReturnType<Page["getByRole"]>,
+  maxTabs = 50,
+) {
+  for (let index = 0; index < maxTabs; index += 1) {
+    await page.keyboard.press("Tab");
+    if (await locator.evaluate((element) => element === document.activeElement)) {
+      return;
+    }
+  }
+  throw new Error(`Could not focus target with ${maxTabs} Tab presses.`);
+}
+
 async function expectNoSeriousAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   const seriousOrCritical = results.violations.filter(
@@ -79,6 +93,51 @@ test("follows a cited turn to its highlighted tool-result source", async ({
   const source = page.getByRole("region", { name: "Stored source" });
   await expect(source.locator("mark")).toHaveText("migration pending");
   await expectNoSeriousAxeViolations(page);
+});
+
+test("navigates session views by keyboard and passes serious/critical axe checks", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const sampleSession = page.getByRole("link", {
+    name: "Release checklist review",
+    exact: true,
+  });
+  await expect(sampleSession).toBeVisible();
+  await focusWithKeyboard(page, sampleSession);
+  await expect(sampleSession).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Finding references by turn" }),
+  ).toBeVisible();
+  await expectNoSeriousAxeViolations(page);
+
+  const navigation = page.getByRole("navigation", { name: "Session views" });
+  const views = [
+    {
+      label: "Context Health",
+      ready: () => page.getByRole("heading", { name: "Health over time" }),
+    },
+    {
+      label: "Detection Events",
+      ready: () =>
+        page.getByRole("link", { name: "Medium Tool-result neglect" }),
+    },
+    {
+      label: "Hallucination Analysis",
+      ready: () =>
+        page.getByText(/These are automated, evidence-based classifications/),
+    },
+  ];
+
+  for (const view of views) {
+    const link = navigation.getByRole("link", { name: view.label });
+    await focusWithKeyboard(page, link);
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(view.ready()).toBeVisible();
+    await expectNoSeriousAxeViolations(page);
+  }
 });
 
 test("keeps the session timeline within common viewport widths", async ({

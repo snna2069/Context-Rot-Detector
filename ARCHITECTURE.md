@@ -783,9 +783,10 @@ application with the backend's seeded sample session. It checks the
 turn-marker-to-event-to-highlighted-tool-result journey, captures browser
 console/network failures, runs axe-core for serious/critical violations, and
 checks horizontal overflow at representative phone, tablet, and desktop
-widths. This is the first Phase 4 browser-validation slice; authentication
-failure, API outage, keyboard-only workflows, visual snapshots, and Lighthouse
-budgets remain unimplemented.
+widths. A keyboard-only journey activates the seeded session and each of its
+four views with Tab and Enter, checking focus and axe results on each view.
+Authentication failure, API outage, broader keyboard-only workflows, visual
+snapshots, and Lighthouse budgets remain unimplemented.
 
 One non-obvious Next.js behavior surfaced during live testing: a `notFound()`
 thrown inside `[sessionId]/layout.tsx` is **not** caught by that same

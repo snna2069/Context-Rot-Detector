@@ -14,11 +14,17 @@
 - Add a Chromium Playwright suite against Compose-seeded data, axe checks for
   serious/critical violations, browser error/network monitoring, and
   horizontal-overflow checks at 360px, 768px, and 1920px.
+- Add keyboard-only navigation from the session list through Timeline,
+  Context Health, Detection Events, and Hallucination Analysis, checking
+  focus, keyboard activation, and serious/critical axe violations on each view.
+- Fix small-text contrast on Context Health and the session identifier after
+  browser accessibility checks exposed the violations.
 - Validation: focused evidence and heatmap tests, full frontend tests, ESLint,
   frontend/SDK TypeScript checks, SDK unit tests, production build, and the
-  Compose-backed Playwright suite (2 passed) passed. Browser checks caught and
-  fixed narrow-screen overflow from long tool payloads and small-text contrast
-  failures on timeline and finding details.
+  Compose-backed Playwright suite (3 passed, including keyboard navigation)
+  passed. Browser checks caught and fixed narrow-screen overflow from long
+  tool payloads and small-text contrast failures on timeline, finding details,
+  Context Health, and the session identifier.
 - Move TypeScript SDK tests into the SDK package's Node test runner so the
   frontend container build does not depend on files outside its build context.
 
